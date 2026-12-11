@@ -1,4 +1,4 @@
-// Peças de tela usadas em todo o app (mesmo visual do app Android 1.10).
+// Peças de tela usadas em todo o app (mesmo visual do app Android 1.11).
 
 export const CORES = {
   noite: '#0B1026', superficie: '#141B3A', superficieAlta: '#1D2650', borda: '#2C3768',
@@ -104,7 +104,8 @@ export function avatar(fotoUrl, nome, lado, tamanho = 44, aoClicar = null) {
   const el = h('div', {
     class: `avatar${aoClicar ? ' toque' : ''}`,
     style: {
-      width: `${tamanho}px`, height: `${tamanho}px`, border: `2px solid ${cor}`,
+      width: `${tamanho}px`, height: `${tamanho}px`, border: `${tamanho > 80 ? 3 : 2}px solid ${cor}`,
+      boxShadow: `0 ${Math.round(tamanho / 12) + 2}px ${Math.round(tamanho / 5) + 4}px ${comAlfa(cor, 0.35)}, 0 2px 4px rgba(0, 0, 0, .5)`,
       background: `linear-gradient(135deg, ${CORES.superficieAlta}, ${comAlfa(cor, 0.45)})`,
       fontSize: `${Math.round(tamanho * 0.38)}px`,
     },
@@ -125,7 +126,11 @@ export function seloLado(lado) {
   const cor = corDoLado(lado);
   return h('span', {
     class: 'selo', texto: String(lado || '').toUpperCase(),
-    style: { color: cor, background: comAlfa(cor, 0.16), borderColor: comAlfa(cor, 0.6) },
+    style: {
+      color: cor, borderColor: comAlfa(cor, 0.7),
+      background: `linear-gradient(to bottom, ${comAlfa(cor, 0.32)}, ${comAlfa(cor, 0.1)})`,
+      boxShadow: `0 2px 6px ${comAlfa(cor, 0.3)}, inset 0 1px 0 rgba(255, 255, 255, .18)`,
+    },
   });
 }
 
@@ -231,8 +236,44 @@ export function confirmar(titulo, texto, rotulo, aoConfirmar, perigo = true) {
   });
 }
 
+/** Foto em tela cheia: dois dedos ampliam, toque duplo amplia, um toque fecha. */
 export function verImagem(url) {
-  const fundo = h('div', { class: 'imagem-cheia', onclick: () => fundo.remove() }, h('img', { src: url, alt: '' }));
+  const img = h('img', { src: url, alt: '', draggable: false });
+  const fundo = h('div', { class: 'imagem-cheia zoom' }, img,
+    h('button', { class: 'botao-icone fechar-cheia', type: 'button', 'aria-label': 'Fechar', onclick: (e) => { e.stopPropagation(); fundo.remove(); } }, icone('fechar')));
+  let escala = 1; let dx = 0; let dy = 0;
+  let pinca = null; let arrasto = null; let mexeu = false; let ultimoToque = 0;
+  const aplicar = () => { img.style.transform = `translate(${dx}px, ${dy}px) scale(${escala})`; };
+  const limitar = () => { escala = Math.max(1, Math.min(5, escala)); if (escala === 1) { dx = 0; dy = 0; } };
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  fundo.addEventListener('touchstart', (e) => {
+    mexeu = false;
+    if (e.touches.length === 2) { pinca = { d: dist(e.touches), e: escala }; arrasto = null; } else if (e.touches.length === 1) {
+      arrasto = { x: e.touches[0].clientX - dx, y: e.touches[0].clientY - dy };
+    }
+  }, { passive: true });
+  fundo.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    if (pinca && e.touches.length === 2) { escala = pinca.e * (dist(e.touches) / pinca.d); mexeu = true; aplicar(); } else if (arrasto && escala > 1 && e.touches.length === 1) {
+      dx = e.touches[0].clientX - arrasto.x; dy = e.touches[0].clientY - arrasto.y; mexeu = true; aplicar();
+    }
+  }, { passive: false });
+  fundo.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) pinca = null;
+    if (!e.touches.length) { arrasto = null; limitar(); img.style.transition = 'transform .15s'; aplicar(); setTimeout(() => { img.style.transition = ''; }, 160); }
+  });
+  fundo.addEventListener('click', () => {
+    if (mexeu) { mexeu = false; return; }
+    const agora = Date.now();
+    if (agora - ultimoToque < 300) {
+      ultimoToque = 0;
+      escala = escala > 1 ? 1 : 2.5; dx = 0; dy = 0;
+      img.style.transition = 'transform .2s'; aplicar();
+      return;
+    }
+    ultimoToque = agora;
+    setTimeout(() => { if (ultimoToque === agora && escala === 1) fundo.remove(); }, 310);
+  });
   camada().append(fundo);
 }
 

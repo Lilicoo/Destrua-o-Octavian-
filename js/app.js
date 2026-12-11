@@ -1,19 +1,23 @@
 // Íris · New Gen — versão web (iPhone e qualquer navegador).
-// Mesmo servidor, mesmas contas e mesmas funções do app Android 1.10.
+// Mesmo servidor, mesmas contas e mesmas funções do app Android 1.11.
 
 import {
   Supabase, criarRepos, mensagemAmigavel, ConfirmeEmail, SessaoExpirada,
   LADOS, DEUSES, totalComentarios, reacaoDe, resumoReacoes, Marcacoes, normalizarTipo, LIMITE_BYTES,
-} from './api.js';
+} from './api.js?v=3';
 import {
   h, limpar, icone, botaoIcone, avatar, seloLado, descricaoProgenitor, carregando, aviso, tempoRelativo,
   dialogo, confirmar, verImagem, avisoRapido, campo, crescer, escolherArquivo, prepararImagem,
-  recorteQuadrado, corDoLado, comAlfa, CORES,
-} from './ui.js';
-import { telaChat } from './chat.js';
-import { iniciarCronos } from './cronos.js';
+  recorteQuadrado, corDoLado, comAlfa, CORES, aoSegurar, menuAcoes, copiarTexto,
+} from './ui.js?v=3';
+import { telaChat } from './chat.js?v=3';
+import { iniciarCronos } from './cronos.js?v=3';
+import {
+  tocar, tremer, ceuEstrelado, textoRico, aoTocarDuas, coracaoPulando, compartilhar, esqueletoFeed,
+  interruptor, Preferencias,
+} from './efeitos.js?v=3';
 
-export const VERSAO = '1.10';
+export const VERSAO = '1.11';
 const SERVIDOR = 'https://fpkwybioawkvqxokygch.supabase.co';
 const CHAVE = 'sb_publishable_KeZAL9zM4pxfUW2yflmPDg_3gFvAEa4';
 const EMOJIS_REACAO = ['❤️', '😂', '😮', '😢', '😡', '🔥', '⚡', '👍'];
@@ -151,16 +155,9 @@ function barraTopo({ titulo, voltar: aoVoltar, fechar: aoFechar, direita, ouro =
 
 function erroTexto(e) { return mensagemAmigavel(e); }
 
-/** Deixa as marcações @Nome em dourado. */
+/** Deixa as marcações @Nome em dourado e os links clicáveis. */
 function textoComMarcacoes(texto, nomes) {
-  const frag = document.createDocumentFragment();
-  let i = 0;
-  for (const [a, b] of Marcacoes.trechos(texto, nomes)) {
-    frag.append(texto.slice(i, a), h('span', { class: 'marcacao', texto: texto.slice(a, b) }));
-    i = b;
-  }
-  frag.append(texto.slice(i));
-  return frag;
+  return textoRico(texto, Marcacoes.trechos(texto, nomes));
 }
 
 function escolherEmoji(ancora, atual, aoEscolher) {
@@ -168,7 +165,7 @@ function escolherEmoji(ancora, atual, aoEscolher) {
   const fundo = h('div', { class: 'menu-emojis-fundo', onclick: (e) => { if (e.target === fundo) fundo.remove(); } });
   const menu = h('div', { class: 'menu-emojis', role: 'menu' }, EMOJIS_REACAO.map((e) => h('button', {
     type: 'button', class: `emoji${e === atual ? ' escolhido' : ''}`, texto: e, 'aria-label': `Reagir ${e}`,
-    onclick: (ev) => { ev.stopPropagation(); fundo.remove(); aoEscolher(e); },
+    onclick: (ev) => { ev.stopPropagation(); fundo.remove(); tocar('pop'); tremer(); aoEscolher(e); },
   })));
   fundo.append(menu);
   document.body.append(fundo);
@@ -179,7 +176,7 @@ function escolherEmoji(ancora, atual, aoEscolher) {
   menu.style.top = `${acima > 8 ? acima : r.bottom + 8}px`;
 }
 
-function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApagar }) {
+function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApagar, animar = false }) {
   const autor = post.personagem || {};
   const minha = reacaoDe(post, euId);
   const outros = resumoReacoes(post).map(([e]) => e).filter((e) => e !== minha).slice(0, 3);
@@ -204,14 +201,21 @@ function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApa
     });
   }
 
-  return h('article', { class: `post${aoAbrir ? ' toque' : ''}`, onclick: aoAbrir || null },
+  const nomeAutor = autor.nome || 'Campista';
+  const textoPost = (post.texto || '').trim();
+  const repartir = async () => {
+    const r = await compartilhar(`${nomeAutor} no Íris`, textoPost || '(post com imagem)');
+    if (r === 'copiado') avisoRapido('Texto copiado para mandar onde quiser.');
+    else if (r === 'falhou') avisoRapido('Não deu para compartilhar.');
+  };
+  const art = h('article', { class: `post${aoAbrir ? ' toque' : ''}${animar ? ' entrar' : ''}` },
     h('div', { class: 'autor' },
       avatar(autor.foto_url, autor.nome || '?', autor.lado || '', 42, aoPerfil),
       h('div', { class: `nomes${aoPerfil ? ' toque' : ''}`, onclick: aoPerfil ? (e) => { e.stopPropagation(); aoPerfil(); } : null },
         h('div', { class: 'nome cortar', texto: autor.nome || 'Campista' }),
         h('div', { class: 'pequeno suave cortar', texto: `${autor.progenitor || ''} · ${tempoRelativo(post.criado_em)}` })),
       autor.lado ? seloLado(autor.lado) : null),
-    post.texto && post.texto.trim() ? h('div', { class: 'corpo', texto: post.texto }) : null,
+    post.texto && post.texto.trim() ? h('div', { class: 'corpo' }, textoRico(post.texto)) : null,
     midia,
     h('div', { class: 'acoes' },
       botaoReagir,
@@ -220,6 +224,10 @@ function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApa
         onclick: (e) => { e.stopPropagation(); if (aoAbrir) aoAbrir(); },
       }, icone('comentar')),
       h('span', { class: 'num', texto: String(totalComentarios(post)) }),
+      h('button', {
+        type: 'button', class: 'botao-icone', 'aria-label': 'Compartilhar',
+        onclick: (e) => { e.stopPropagation(); repartir(); },
+      }, icone('compartilhar')),
       h('span', { class: 'espaco' }),
       podeApagar ? h('button', {
         type: 'button', class: 'botao-icone', 'aria-label': 'Apagar',
@@ -228,6 +236,23 @@ function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApa
           confirmar('Apagar este post?', 'Ele some do feed de todo mundo.', 'Apagar', aoApagar);
         },
       }, icone('lixo')) : null));
+
+  aoTocarDuas(art, () => {
+    if (!euId) return;
+    coracaoPulando(art);
+    tocar('coracao');
+    tremer();
+    if (minha !== '❤️') aoReagir('❤️');
+  }, aoAbrir);
+  aoSegurar(art, () => {
+    tremer();
+    menuAcoes(nomeAutor, [
+      textoPost ? { texto: 'Copiar texto', aoClicar: async () => { avisoRapido(await copiarTexto(textoPost) ? 'Texto copiado.' : 'Não deu para copiar.'); } } : null,
+      { texto: 'Compartilhar', aoClicar: repartir },
+      aoAbrir ? { texto: 'Abrir comentários', aoClicar: aoAbrir } : null,
+    ]);
+  });
+  return art;
 }
 
 /** Cópia do post com a reação de [eu] trocada (null tira). */
@@ -241,8 +266,10 @@ function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, 
   const m = guardada || { posts: null, acabou: false, erro: null, carregandoMais: false, versao: estado.versaoFeed };
   const euId = () => (estado.ativo ? estado.ativo.id : null);
   const cartoes = new Map();
+  const vistos = new Set();
 
   const desenharCartao = (p) => cartaoPost(p, {
+    animar: !vistos.has(p.id) && vistos.add(p.id) && true,
     euId: euId(),
     podeApagar: p.dono === sb.usuarioId || estado.mestre,
     aoReagir: (e) => reagir(p.id, e),
@@ -255,7 +282,7 @@ function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, 
     if (!ctx.viva) return;
     cartoes.clear();
     if (m.posts == null) {
-      limpar(onde, m.erro ? aviso('Não deu para carregar', m.erro, 'Tentar de novo', recarregar) : carregando());
+      limpar(onde, m.erro ? aviso('Não deu para carregar', m.erro, 'Tentar de novo', recarregar) : (personagemId ? carregando() : esqueletoFeed()));
       return;
     }
     const itens = m.posts.map((p) => { const c = desenharCartao(p); cartoes.set(p.id, c); return c; });
@@ -598,7 +625,10 @@ function telaPrincipal(ctx, aba) {
     if (id === 'mensagens') contadores.mensagens = cont;
     return h('button', {
       type: 'button', class: `aba${id === aba ? ' ativa' : ''}`, 'aria-label': titulo,
-      onclick: () => { if (id === aba) { const r = raiz.querySelector('.rolagem'); if (r) r.scrollTo({ top: 0, behavior: 'smooth' }); } else ir(id, true); },
+      onclick: () => {
+        tocar('clique'); tremer();
+        if (id === aba) { const r = raiz.querySelector('.rolagem'); if (r) r.scrollTo({ top: 0, behavior: 'smooth' }); } else ir(id, true);
+      },
     }, h('span', { class: 'pilula' }, icone(ic), cont), titulo);
   }));
   const mostrarNaoLidas = (n) => {
@@ -650,7 +680,15 @@ function abaFeed(ctx, area, topo) {
     atualizar.disabled = false;
   });
   if (voltarAoPonto) requestAnimationFrame(() => { rol.scrollTop = voltarAoPonto; });
-  rol.addEventListener('scroll', () => { if (estado.feed) estado.feed.rolagem = rol.scrollTop; }, { passive: true });
+  const topoBotao = h('button', {
+    type: 'button', class: 'voltar-topo', hidden: true, texto: '↑ Voltar ao topo',
+    onclick: () => { tocar('clique'); rol.scrollTo({ top: 0, behavior: 'smooth' }); },
+  });
+  area.append(topoBotao);
+  rol.addEventListener('scroll', () => {
+    if (estado.feed) estado.feed.rolagem = rol.scrollTop;
+    topoBotao.hidden = rol.scrollTop < 1400;
+  }, { passive: true });
   puxarParaAtualizar(rol, () => l.recarregar());
 }
 
@@ -683,6 +721,8 @@ function abaCampistas(ctx, area) {
   const entrada = h('input', { type: 'search', placeholder: 'Buscar campista pelo nome', enterkeyhint: 'search', autocomplete: 'off' });
   const chips = h('div', { class: 'chips' });
   const rol = h('div', { class: 'rolagem' });
+  const conteudo = h('div', {});
+  rol.append(conteudo);
   area.append(h('label', { class: 'busca' }, icone('busca'), entrada), chips, rol);
 
   function desenharChips() {
@@ -700,18 +740,19 @@ function abaCampistas(ctx, area) {
   let pedido = 0;
   async function carregar() {
     const meu = ++pedido;
-    if (!rol.firstChild) limpar(rol, carregando());
+    if (!conteudo.firstChild) limpar(conteudo, carregando());
     try {
       const l = await repos.personagens.todos(filtro, busca);
       if (!ctx.viva || meu !== pedido) return;
-      if (!l.length) { limpar(rol, aviso('Ninguém encontrado', 'Tente outro nome ou outro filtro.')); return; }
-      limpar(rol, h('div', { class: 'lista', style: { padding: '12px', gap: '8px' } },
+      if (!l.length) { limpar(conteudo, aviso('Ninguém encontrado', 'Tente outro nome ou outro filtro.')); return; }
+      limpar(conteudo, h('div', { class: 'lista', style: { padding: '12px 12px 80px', gap: '8px' } },
         h('div', { class: 'rotulo', texto: `${l.length} campistas` }),
         l.map((p) => linhaCampista(p, () => ir(`perfil/${p.id}`)))));
     } catch (e) {
-      if (ctx.viva && meu === pedido) limpar(rol, aviso('Não deu para carregar', erroTexto(e), 'Tentar de novo', carregar));
+      if (ctx.viva && meu === pedido) limpar(conteudo, aviso('Não deu para carregar', erroTexto(e), 'Tentar de novo', carregar));
     }
   }
+  puxarParaAtualizar(rol, carregar);
 
   entrada.addEventListener('input', () => {
     busca = entrada.value;
@@ -735,22 +776,26 @@ export function linhaCampista(p, aoClicar) {
 function abaConversas(ctx, area, aoContar) {
   const ativo = estado.ativo;
   const rol = h('div', { class: 'rolagem com-fab' });
-  area.append(rol, h('button', { type: 'button', class: 'fab mar', 'aria-label': 'Nova conversa', onclick: () => ir('campistas', true) }, icone('mais')));
-  limpar(rol, carregando());
+  const conteudo = h('div', {});
+  rol.append(conteudo);
+  const entradaBusca = h('input', { type: 'search', placeholder: 'Buscar conversa', enterkeyhint: 'search', autocomplete: 'off' });
+  const caixaBusca = h('label', { class: 'busca', hidden: true }, icone('busca'), entradaBusca);
+  area.append(caixaBusca, rol, h('button', { type: 'button', class: 'fab mar', 'aria-label': 'Nova conversa', onclick: () => ir('campistas', true) }, icone('mais')));
+  limpar(conteudo, carregando());
   let tem = false;
+  let ultimaLista = [];
+  entradaBusca.addEventListener('input', () => desenharLista());
 
-  ctx.repetir(8_000, async () => {
-    try {
-      const lista = await repos.mensagens.conversas(ativo.id);
-      if (!ctx.viva) return;
-      tem = true;
-      aoContar(lista.reduce((t, c) => t + (c.nao_lidas || 0), 0));
-      if (!lista.length) {
-        limpar(rol, aviso('Nenhuma mensagem de Íris', 'Abra o perfil de um campista e toque em "Mensagem de Íris" para começar uma conversa.', 'Procurar campistas', () => ir('campistas', true)));
-        return;
-      }
-      const topo = rol.scrollTop;
-      limpar(rol, h('div', { style: { padding: '6px 10px' } }, lista.map((c) => h('button', {
+  function desenharLista() {
+    const termo = entradaBusca.value.trim().toLowerCase();
+    caixaBusca.hidden = ultimaLista.length <= 3 && !termo;
+    const lista = termo ? ultimaLista.filter((c) => String(c.outro_nome || '').toLowerCase().includes(termo)) : ultimaLista;
+    if (!lista.length) {
+      limpar(conteudo, h('div', { class: 'suave centro', style: { padding: '24px' }, texto: 'Nenhuma conversa com esse nome.' }));
+      return;
+    }
+    const topo = rol.scrollTop;
+    limpar(conteudo, h('div', { style: { padding: '6px 10px', display: 'flex', flexDirection: 'column', gap: '8px' } }, lista.map((c) => h('button', {
         type: 'button', class: 'conversa', onclick: () => ir(`chat/${c.outro_id}`),
       },
       avatar(c.outro_foto, c.outro_nome, c.outro_lado, 52),
@@ -760,11 +805,28 @@ function abaConversas(ctx, area, aoContar) {
       h('div', { class: 'lado-dir' },
         h('span', { class: 'suave pequeno', texto: tempoRelativo(c.ultimo_em) }),
         c.nao_lidas > 0 ? h('span', { class: 'bolinha', texto: String(c.nao_lidas) }) : null)))));
-      rol.scrollTop = topo;
+    rol.scrollTop = topo;
+  }
+
+  async function atualizar() {
+    try {
+      const lista = await repos.mensagens.conversas(ativo.id);
+      if (!ctx.viva) return;
+      tem = true;
+      aoContar(lista.reduce((t, c) => t + (c.nao_lidas || 0), 0));
+      if (!lista.length) {
+        caixaBusca.hidden = true;
+        limpar(conteudo, aviso('Nenhuma mensagem de Íris', 'Abra o perfil de um campista e toque em "Mensagem de Íris" para começar uma conversa.', 'Procurar campistas', () => ir('campistas', true)));
+        return;
+      }
+      ultimaLista = lista;
+      desenharLista();
     } catch (e) {
-      if (ctx.viva && !tem) limpar(rol, aviso('Não deu para carregar', erroTexto(e)));
+      if (ctx.viva && !tem) limpar(conteudo, aviso('Não deu para carregar', erroTexto(e)));
     }
-  }, true);
+  }
+  puxarParaAtualizar(rol, atualizar);
+  ctx.repetir(8_000, atualizar, true);
 }
 
 // ---------------------------------------------------------------- Perfil
@@ -799,9 +861,9 @@ function perfilConteudo(ctx, area, id, abaEu) {
     const posts = h('div', {});
     limpar(rol,
       h('div', { class: 'perfil-topo' },
-        h('div', { class: 'faixa', style: { background: `linear-gradient(to bottom, ${comAlfa(cor, 0.55)}, ${CORES.noite})` } }),
+        h('div', { class: 'faixa', style: { background: `radial-gradient(ellipse at 50% 30%, ${comAlfa(cor, 0.6)}, ${comAlfa(cor, 0.15)} 55%, transparent 80%)` } }),
         h('div', { class: 'miolo' },
-          avatar(p.foto_url, p.nome, p.lado, 112),
+          h('div', { class: 'avatar-entrando' }, avatar(p.foto_url, p.nome, p.lado, 120)),
           h('h2', { texto: p.nome }),
           h('div', { class: 'suave', texto: descricaoProgenitor(p.progenitor, p.chale) }),
           h('div', { style: { marginTop: '6px' } }, seloLado(p.lado)),
@@ -816,6 +878,10 @@ function perfilConteudo(ctx, area, id, abaEu) {
             h('div', { class: 'botoes', style: { marginTop: '10px' } },
               h('button', { type: 'button', class: 'botao contorno', onclick: () => ir('escolher') }, icone('trocar'), 'Trocar personagem'),
               h('button', { type: 'button', class: 'botao contorno', onclick: () => sair() }, icone('sair'), 'Sair')),
+            h('div', { class: 'painel-efeitos' },
+              h('div', { class: 'rotulo', texto: 'Efeitos' }),
+              interruptor('Efeitos sonoros', Preferencias.som, (v) => { Preferencias.som = v; if (v) tocar('pop'); }),
+              navigator.vibrate ? interruptor('Vibração', Preferencias.vibracao, (v) => { Preferencias.vibracao = v; if (v) tremer(); }) : null),
             h('div', { class: 'suave pequeno', style: { marginTop: '14px' }, texto: `Íris ${VERSAO} · versão para iPhone e navegador` }),
           ] : null)),
       h('div', { class: 'rotulo', style: { padding: '24px 20px 4px' }, texto: 'POSTS' }),
@@ -932,9 +998,11 @@ function telaNovoPost(ctx) {
       const url = imagem ? await repos.midia.enviar(imagem, 'image/jpeg') : null;
       const urlVideo = video ? await repos.midia.enviar(video, video.type || 'video/quicktime') : null;
       await repos.posts.publicar(ativo.id, texto.value, url, urlVideo);
+      tocar('postar');
       estado.versaoFeed += 1;
       voltar('feed');
     } catch (e) {
+      tocar('erro');
       ocupado = false;
       if (ctx.viva) { atualizar(); msgErro.textContent = erroTexto(e); }
     }
@@ -1042,12 +1110,13 @@ function telaPost(ctx, id) {
     enviando = true; atualizarEnvio();
     try {
       await repos.posts.comentar(id, ativo.id, t);
+      tocar('envio');
       entrada.value = '';
       entrada.dispatchEvent(new Event('input'));
       estado.versaoFeed += 1;
       await carregar();
       rol.scrollTo({ top: rol.scrollHeight, behavior: 'smooth' });
-    } catch (e) { avisoRapido(erroTexto(e)); }
+    } catch (e) { tocar('erro'); avisoRapido(erroTexto(e)); }
     enviando = false;
     if (ctx.viva) atualizarEnvio();
   }
@@ -1142,6 +1211,7 @@ window.addEventListener('unhandledrejection', (e) => {
 });
 
 async function iniciar() {
+  ceuEstrelado();
   acompanharTeclado();
   if (sb.sessao) {
     await conferirMestre();

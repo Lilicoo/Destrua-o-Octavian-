@@ -1,11 +1,12 @@
 // Conversa (mensagem de Íris): texto, foto, áudio, figurinhas, dados, resposta, copiar e risquinhos de lida.
 
-import { mensagemAmigavel, Dados, Resposta } from './api.js';
+import { mensagemAmigavel, Dados, Resposta } from './api.js?v=3';
 import {
   h, limpar, icone, botaoIcone, avatar, carregando, aviso, horaSo, diaDe, duracaoCurta, verImagem,
   avisoRapido, crescer, escolherArquivo, prepararImagem, recorteQuadrado, aoSegurar, copiarTexto, menuAcoes,
   confirmar, dialogo, CORES,
-} from './ui.js';
+} from './ui.js?v=3';
+import { tocar, tremer, textoRico, rascunho, guardarRascunho } from './efeitos.js?v=3';
 
 const MAX_SEGUNDOS = 300;
 
@@ -20,6 +21,10 @@ export function telaChat(app, ctx, outroId) {
   let respondendo = null;
   let gravacao = null;
   const elementos = new Map(); // id -> { el, tique }
+  const novasAqui = new Set(); // mensagens que chegaram com a conversa aberta (animam e tocam som)
+  let primeiraNaoLida = null;
+  let novasAbaixo = 0;
+  const chaveRascunho = `${ativo.id}:${outroId}`;
 
   const autorDe = (m) => (m.de === ativo.id ? ativo.nome : (outro ? outro.nome : ''));
 
@@ -30,20 +35,41 @@ export function telaChat(app, ctx, outroId) {
   const rol = h('div', { class: 'rolagem' });
   const lista = h('div', { class: 'mensagens' });
   rol.append(lista);
+  const descerBotao = h('button', {
+    type: 'button', class: 'descer-chat', hidden: true, 'aria-label': 'Ir para a última mensagem',
+    onclick: () => { tocar('clique'); descer(true); },
+  }, '↓', h('span', { class: 'contador-descer', hidden: true }));
+  const areaRol = h('div', { class: 'area-com-fab' }, rol, descerBotao);
   const areaPainel = h('div', {});
   const areaResposta = h('div', {});
   const barra = h('div', { class: 'barra-envio chat' });
   const progresso = h('div', { class: 'progresso', hidden: true });
   const rodape = h('div', { class: 'rodape-chat' }, areaPainel, areaResposta, barra, progresso);
-  limpar(app, h('div', { class: 'tela' }, topo, rol, rodape));
+  limpar(app, h('div', { class: 'tela' }, topo, areaRol, rodape));
   limpar(lista, carregando());
 
   const texto = h('textarea', { rows: 1, maxlength: 2000, placeholder: 'Mensagem de Íris...', class: 'cheio' });
+  texto.value = rascunho(chaveRascunho);
   const ajustarTexto = crescer(texto, 130);
-  texto.addEventListener('input', () => desenharBarra());
+  let esperaRascunho = null;
+  texto.addEventListener('input', () => {
+    desenharBarra();
+    clearTimeout(esperaRascunho);
+    esperaRascunho = setTimeout(() => guardarRascunho(chaveRascunho, texto.value), 400);
+  });
+  ctx.aoSair(() => { clearTimeout(esperaRascunho); guardarRascunho(chaveRascunho, texto.value); });
 
   const pertoDoFim = () => rol.scrollHeight - rol.scrollTop - rol.clientHeight < 160;
   const descer = (suave = false) => requestAnimationFrame(() => rol.scrollTo({ top: rol.scrollHeight, behavior: suave ? 'smooth' : 'auto' }));
+  function mostrarDescer() {
+    const longe = !pertoDoFim();
+    if (!longe) novasAbaixo = 0;
+    descerBotao.hidden = !longe;
+    const cont = descerBotao.lastChild;
+    cont.hidden = novasAbaixo <= 0;
+    cont.textContent = novasAbaixo > 99 ? '99+' : String(novasAbaixo);
+  }
+  rol.addEventListener('scroll', mostrarDescer, { passive: true });
 
   // ------------------------------------------------------------ Balões
   function separador(dia) {
@@ -61,18 +87,41 @@ export function telaChat(app, ctx, outroId) {
       h('div', { class: 'trecho cortar', texto: c.trecho }));
   }
 
-  function cartaoDado(r) {
+  function separadorNovas() {
+    return h('div', { class: 'separador-novas' }, h('span', { texto: 'Mensagens novas' }));
+  }
+
+  function cartaoDado(r, nova) {
     const d20 = r.pedido.quantidade === 1 && r.pedido.faces === 20;
     const critico = d20 && r.resultados[0] === 20;
     const falha = d20 && r.resultados[0] === 1;
     const b = r.pedido.bonus;
     const bonus = b > 0 ? ` + ${b}` : b < 0 ? ` - ${-b}` : '';
-    return h('div', { class: 'cartao-dado' },
+    const totalEl = h('div', { class: `total${critico ? ' critico' : falha ? ' falha' : ''}`, texto: String(Dados.total(r)) });
+    const cartao = h('div', { class: `cartao-dado${critico ? ' brilho-critico' : falha ? ' brilho-falha' : ''}` },
       h('div', { class: 'quem-rolou', texto: `🎲 rolou ${Dados.nome(r.pedido)}` }),
-      h('div', { class: `total${critico ? ' critico' : falha ? ' falha' : ''}`, texto: String(Dados.total(r)) }),
+      totalEl,
       r.resultados.length > 1 || b !== 0 ? h('div', { class: 'parcelas', texto: r.resultados.join(' + ') + bonus }) : null,
       critico ? h('div', { class: 'aviso-dado critico', texto: 'ACERTO CRÍTICO' }) : null,
       falha ? h('div', { class: 'aviso-dado falha', texto: 'FALHA CRÍTICA' }) : null);
+    if (nova) {
+      // O dado gira e os números trocam antes de mostrar o resultado.
+      const final = totalEl.textContent;
+      const maximo = Math.max(2, r.pedido.quantidade * r.pedido.faces + r.pedido.bonus);
+      const minimo = r.pedido.quantidade + r.pedido.bonus;
+      cartao.classList.add('girando-dado');
+      tocar('dado');
+      tremer();
+      const troca = setInterval(() => { totalEl.textContent = String(minimo + Math.floor(Math.random() * Math.max(1, maximo - minimo + 1))); }, 70);
+      setTimeout(() => {
+        clearInterval(troca);
+        totalEl.textContent = final;
+        cartao.classList.remove('girando-dado');
+        cartao.classList.add('pousou');
+        if (critico) { tocar('critico'); tremer(true); } else if (falha) { tocar('falha'); tremer(true); }
+      }, 900);
+    }
+    return cartao;
   }
 
   function playerAudio(url, duracao, cor) {
@@ -121,12 +170,13 @@ export function telaChat(app, ctx, outroId) {
           onclick: (e) => { e.stopPropagation(); verImagem(m.midia_url); },
         }) : null,
         m.tipo === 'audio' && m.midia_url ? playerAudio(m.midia_url, m.duracao, minha ? CORES.ouro : CORES.mar) : null,
-        rolagem ? cartaoDado(rolagem) : (corpo.trim() ? h('div', { class: 'texto-msg', texto: corpo }) : null),
+        rolagem ? cartaoDado(rolagem, novasAqui.has(m.id)) : (corpo.trim() ? h('div', { class: 'texto-msg' }, textoRico(corpo)) : null),
         hl.el);
       caixa.addEventListener('click', () => acoes(m));
       aoSegurar(caixa, () => acoes(m));
       el = h('div', { class: `balao-linha${minha ? ' minha' : ''}` }, caixa);
     }
+    if (novasAqui.has(m.id)) el.classList.add('chegando');
     elementos.set(m.id, { el, tique: hl.tique });
     return el;
   }
@@ -165,6 +215,7 @@ export function telaChat(app, ctx, outroId) {
       const dia = diaDe(m.criado_em);
       if (dia && dia !== diaAnterior) lista.append(separador(dia));
       diaAnterior = dia;
+      if (primeiraNaoLida && m.id === primeiraNaoLida) lista.append(separadorNovas());
       lista.append(balao(m));
     }
   }
@@ -176,6 +227,9 @@ export function telaChat(app, ctx, outroId) {
     if (!reais.length) return;
     const estavaPerto = pertoDoFim();
     const vazio = !mensagens.length;
+    reais.forEach((m) => novasAqui.add(m.id));
+    const chegou = reais.filter((m) => m.de !== ativo.id);
+    if (chegou.some((m) => !(m.tipo === 'texto' && Dados.interpretar((Resposta.ler(m.texto) || {}).corpo || m.texto || '')))) { tocar('chegada'); tremer(); }
     mensagens = mensagens.concat(reais).sort((a, b) => (a.criado_em < b.criado_em ? -1 : 1));
     if (vazio) desenharTudo();
     else {
@@ -188,6 +242,7 @@ export function telaChat(app, ctx, outroId) {
       }
     }
     if (estavaPerto || reais.some((m) => m.de === ativo.id)) descer(true);
+    else { novasAbaixo += chegou.length; mostrarDescer(); }
   }
 
   // ------------------------------------------------------------ Envio
@@ -197,11 +252,13 @@ export function telaChat(app, ctx, outroId) {
     try {
       const url = preparar ? await preparar() : null;
       const m = await repos.mensagens.enviar(ativo.id, outroId, textoMsg, tipo, url, duracao);
-      if (limparCampo) { texto.value = ''; ajustarTexto(); }
+      if (!(tipo === 'texto' && Dados.interpretar((Resposta.ler(textoMsg) || {}).corpo || textoMsg))) tocar('envio');
+      if (limparCampo) { texto.value = ''; ajustarTexto(); guardarRascunho(chaveRascunho, ''); }
       if (tipo === 'texto') { respondendo = null; desenharResposta(); }
       if (mensagens == null) mensagens = [];
       juntar([m]);
     } catch (e) {
+      tocar('erro');
       avisoRapido(mensagemAmigavel(e));
     }
     enviando = false;
@@ -258,6 +315,7 @@ export function telaChat(app, ctx, outroId) {
       desenharBarra();
     }, 250);
     gravacao = g;
+    tocar('gravar'); tremer();
     painel = null; desenharPainel();
     desenharBarra();
   }
@@ -274,6 +332,7 @@ export function telaChat(app, ctx, outroId) {
     const g = gravacao;
     if (!g) return;
     gravacao = null;
+    tocar('gravar'); tremer();
     const duracao = Math.max(1, Math.min(MAX_SEGUNDOS, Math.round((Date.now() - g.inicio) / 1000), g.parado ? MAX_SEGUNDOS : Infinity));
     pararGravador(g);
     desenharBarra();
@@ -417,8 +476,12 @@ export function telaChat(app, ctx, outroId) {
       }
       mensagens = await repos.mensagens.historico(ativo.id, outroId);
       if (!ctx.viva) return;
+      const naoLida = mensagens.find((m) => m.para === ativo.id && !m.lida);
+      primeiraNaoLida = naoLida ? naoLida.id : null;
       desenharTudo();
-      descer();
+      const marca = lista.querySelector('.separador-novas');
+      if (marca) requestAnimationFrame(() => { rol.scrollTop = Math.max(0, rol.scrollTop + marca.getBoundingClientRect().top - rol.getBoundingClientRect().top - 60); mostrarDescer(); });
+      else descer();
       try { await repos.mensagens.marcarLidas(ativo.id, outroId); } catch (_) { /* tenta depois */ }
     } catch (e) {
       if (ctx.viva && mensagens == null) limpar(lista, aviso('Não deu para abrir a conversa', mensagemAmigavel(e)));
