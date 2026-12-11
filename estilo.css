@@ -474,3 +474,8 @@ img { display: block; }
 .legenda-mostrador { font-family: ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 3px; color: rgba(242, 193, 78, .6); white-space: pre; }
 .interferencia, .faixas { position: absolute; inset: 0; pointer-events: none; }
 .interferencia { background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, .22) 0 1.5px, transparent 1.5px 5px); }
+.glitch .camada-g { position: relative; }
+.glitch .vermelho { z-index: 1; }
+.glitch .ciano { z-index: 2; }
+.glitch .ouro { z-index: 3; }
+.cronos-rolar { overflow-x: hidden; }
