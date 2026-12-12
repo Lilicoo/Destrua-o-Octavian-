@@ -668,3 +668,43 @@ body {
 .contadores-rede { display: flex; gap: 22px; justify-content: center; margin-top: 12px; }
 .contador-rede { display: flex; flex-direction: column; align-items: center; }
 .cartao-titular { margin-top: 14px; text-align: left; }
+
+/* ---------------------------------------------------------------- Missões (1.14) */
+.ouro-texto { color: var(--ouro); }
+.cartao-pop { margin: 8px 12px; padding: 16px; border-radius: 20px; background: var(--superficie); display: flex; flex-direction: column; gap: 4px; }
+.cartao-pop .linha { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.cartao-pop .nivel {
+  width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; flex: none;
+  background: linear-gradient(to bottom, #FFE29A, var(--ouro), #B8862A); color: var(--noite); font-weight: 700; font-size: 24px;
+}
+.cartao-pop .meio { flex: 1; min-width: 0; }
+.cartao-pop .titulo-nivel { color: var(--ouro); font-weight: 600; }
+.cartao-pop .fas { text-align: right; }
+.cartao-pop .fas b { font-size: 22px; }
+.cartao-pop .barra { height: 10px; border-radius: 5px; background: var(--borda); overflow: hidden; margin-bottom: 4px; }
+.cartao-pop .barra .cheia { height: 100%; border-radius: 5px; background: linear-gradient(to bottom, #FFE29A, var(--ouro), #B8862A); }
+.cartao-missao .emoji-missao { font-size: 28px; width: 40px; text-align: center; flex: none; }
+.acoes-missao { display: flex; flex-direction: column; gap: 6px; }
+.acoes-missao .linha-botoes { display: flex; gap: 8px; align-items: center; }
+.acoes-missao .linha-botoes .contorno { flex: 1; min-width: 0; }
+.missao-no-post { padding: 12px; border-radius: 16px; background: var(--superficie-alta); }
+.selo-missao {
+  display: inline-block; max-width: 100%; margin-top: 10px; padding: 4px 10px; border-radius: 999px;
+  background: rgba(232, 184, 74, .16); color: var(--ouro); font-size: 13px; font-weight: 600;
+}
+.linha-torcida { margin-top: 10px; }
+.comentario .bolha.torcida { background: var(--superficie-alta); }
+.celebracao { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
+.celebracao .grande { font-size: 48px; }
+.celebracao h3 { margin: 4px 0; }
+.celebracao .premio { color: var(--ouro); font-weight: 700; font-size: 28px; margin-top: 8px; }
+.linha-ranking .posicao { width: 32px; text-align: center; font-weight: 700; flex: none; }
+.linha-ranking .fas { text-align: right; }
+.linha-ranking.eu { background: var(--superficie-alta); }
+.linha-ranking { margin: 4px 12px; width: calc(100% - 24px); }
+.linha-novidade { display: flex; gap: 10px; padding: 8px 16px; align-items: flex-start; }
+.linha-novidade .icone-novidade { width: 28px; font-size: 20px; flex: none; }
+.linha-novidade .nomes { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fas-perfil { display: flex; flex-direction: column; align-items: center; }
+.barra-abas .aba { font-size: 11px; }
+.aba .pilula { width: 52px; }

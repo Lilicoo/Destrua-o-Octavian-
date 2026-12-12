@@ -29,6 +29,10 @@ export function mensagemAmigavel(e) {
       const i = m.indexOf('iris_elenco:');
       return i >= 0 ? e.message.slice(i + 'iris_elenco:'.length).trim() : 'Esse contato não está disponível.';
     }
+    if (m.includes('iris_missao')) {
+      const i = m.indexOf('iris_missao:');
+      return i >= 0 ? e.message.slice(i + 'iris_missao:'.length).trim() : 'Não deu certo.';
+    }
     if (m.includes('iris_devagar')) return 'Calma! Muitas ações seguidas. Espere um minuto e tente de novo.';
     if (m.includes('seguidores_nao_a_si')) return 'Não dá para seguir a si mesmo.';
     if (c === '23505') return 'Isso já foi feito.';
@@ -569,10 +573,106 @@ export function criarRepos(sb) {
     },
   };
 
-  return { personagens, posts, mensagens, midia, figurinhas, sistema, rede, elenco };
+  // 1.14: missões de popularidade. Se o servidor ainda não tem, o feed e o perfil seguem iguais.
+  const semMissoes = (e) => e instanceof ErroServidor && ['PGRST202', 'PGRST205', '42883', '42P01'].includes(e.codigo || '');
+  const missoes = {
+    disponivel: null,
+    async _tentar(fn) {
+      try { const r = await fn(); missoes.disponivel = true; return r; } catch (e) {
+        if (semMissoes(e)) missoes.disponivel = false;
+        throw e;
+      }
+    },
+    async lista(personagem) { return missoes._tentar(async () => (await sb.rpc('missoes_lista', { p_personagem: personagem })) || []); },
+    async aceitar(personagem, missao) { await missoes._tentar(() => sb.rpc('missoes_aceitar', { p_personagem: personagem, p_missao: missao })); },
+    async desistir(personagem, missao) { await missoes._tentar(() => sb.rpc('missoes_desistir', { p_personagem: personagem, p_missao: missao })); },
+    async entregar(personagem, missao, post = null) {
+      return missoes._tentar(async () => ((await sb.rpc('missoes_entregar', { p_personagem: personagem, p_missao: missao, p_post: post })) || [])[0] || null);
+    },
+    /** Missão de cada post, por id. Vazio se o servidor não tem missões. */
+    async posts(ids) {
+      const unicos = [...new Set(ids)];
+      if (!unicos.length || missoes.disponivel === false) return {};
+      try {
+        const l = (await sb.rpc('missoes_posts', { p_posts: unicos })) || [];
+        missoes.disponivel = true;
+        return Object.fromEntries(l.map((x) => [x.post_id, x]));
+      } catch (e) { if (semMissoes(e)) { missoes.disponivel = false; return {}; } throw e; }
+    },
+    async comentarios(post) {
+      if (missoes.disponivel === false) return [];
+      try { return (await sb.rpc('missoes_comentarios', { p_post: post })) || []; } catch (e) {
+        if (semMissoes(e)) { missoes.disponivel = false; return []; }
+        throw e;
+      }
+    },
+    async perfil(personagem) {
+      if (missoes.disponivel === false) return null;
+      try {
+        const l = (await sb.rpc('missoes_perfil', { p_personagem: personagem })) || [];
+        missoes.disponivel = true;
+        return l[0] || null;
+      } catch (e) { if (semMissoes(e)) { missoes.disponivel = false; return null; } throw e; }
+    },
+    async ranking(limite = 30) { return missoes._tentar(async () => (await sb.rpc('missoes_ranking', { p_limite: limite })) || []); },
+    async novidades(personagem) { return missoes._tentar(async () => (await sb.rpc('missoes_novidades', { p_personagem: personagem })) || []); },
+  };
+
+  return { personagens, posts, mensagens, midia, figurinhas, sistema, rede, elenco, missoes };
 }
 
 export { uuid };
+
+// ====================================================================== Missões (1.14)
+
+export const TEMAS_MISSAO = {
+  vlog: ['Vlog', '🎥'], 'um-dia': ['Um dia fazendo...', '☀️'], desafio: ['Desafio', '🔥'], bastidores: ['Bastidores', '🎬'],
+  tutorial: ['Tutorial', '📚'], foto: ['Foto', '📸'], entrevista: ['Entrevista', '🎤'], relampago: ['Relâmpago', '⚡'],
+};
+export const temaMissao = (t) => TEMAS_MISSAO[t] || TEMAS_MISSAO.desafio;
+export const iconeMissao = (m) => (m && m.emoji) || temaMissao(m && m.tema)[1];
+export const EXIGE_MISSAO = { texto: 'Só texto já vale', foto: 'Precisa de foto', video: 'Precisa de vídeo', midia: 'Precisa de foto ou vídeo' };
+export const estrelas = (d) => { const n = Math.min(3, Math.max(1, Number(d) || 1)); return '★'.repeat(n) + '☆'.repeat(3 - n); };
+
+/** Confere o post antes de mandar, igual ao Android. */
+export function problemaNoPost(m, texto, temFoto, temVideo) {
+  if (m.exige === 'foto' && !temFoto) return 'Essa missão pede uma foto no post.';
+  if (m.exige === 'video' && !temVideo) return 'Essa missão pede um vídeo no post.';
+  if (m.exige === 'midia' && !temFoto && !temVideo) return 'Essa missão pede uma foto ou um vídeo no post.';
+  if (String(texto || '').trim().length < (m.min_texto || 0)) return `Escreva pelo menos ${m.min_texto} letras no post dessa missão.`;
+  return null;
+}
+
+/** "Hermes, Percy Jackson e mais 3" */
+export function quemCurtiu(mp) {
+  const nomes = (mp.bots || []).slice(0, 2);
+  const resto = (mp.total_bots || 0) - nomes.length;
+  if (!nomes.length) return '';
+  if (resto > 0) return `${nomes.join(', ')} e mais ${resto}`;
+  return nomes.length === 2 ? `${nomes[0]} e ${nomes[1]}` : nomes[0];
+}
+
+/** Número curto: 1500 vira "1,5 mil". */
+export function numeroCurto(n) {
+  n = Number(n) || 0;
+  const fmt = (v, s) => `${(Math.round(v * 10) / 10).toString().replace('.', ',')} ${s}`;
+  if (n >= 1_000_000) return fmt(n / 1_000_000, 'mi');
+  if (n >= 10_000) return `${Math.floor(n / 1000)} mil`;
+  if (n >= 1000) return fmt(n / 1000, 'mil');
+  return String(n);
+}
+
+/** De 0 a 1, quanto do nível atual já foi. */
+export function progressoNivel(p) {
+  if (!p || p.proximo == null || p.proximo <= p.piso) return 1;
+  return Math.min(1, Math.max(0, (p.fas - p.piso) / (p.proximo - p.piso)));
+}
+
+export function fraseNovidade(v) {
+  if (v.tipo === 'seguiu') return `${v.nome} começou a seguir você`;
+  if (v.tipo === 'comentario') return `${v.nome} comentou: ${v.texto || ''}`;
+  return `${v.nome} curtiu seu post${v.missao ? ` da missão ${v.missao}` : ''}`;
+}
 
 // ====================================================================== Chat (dados, respostas, marcações)
 

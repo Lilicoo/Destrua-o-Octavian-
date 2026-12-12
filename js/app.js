@@ -1,25 +1,28 @@
 // Íris · New Gen — versão web (iPhone e qualquer navegador).
-// Mesmo servidor, mesmas contas e mesmas funções do app Android 1.13.
+// Mesmo servidor, mesmas contas e mesmas funções do app Android 1.14.
 
 import {
   Supabase, criarRepos, mensagemAmigavel, ConfirmeEmail, SessaoExpirada,
   LADOS, DEUSES, totalComentarios, reacaoDe, resumoReacoes, Marcacoes, normalizarTipo, LIMITE_BYTES,
-  totalRts, rtDe, chaveLista, momento,
-} from './api.js?v=4';
+  totalRts, rtDe, chaveLista, momento, problemaNoPost,
+} from './api.js?v=5';
 import {
   h, limpar, icone, botaoIcone, avatar, seloLado, descricaoProgenitor, carregando, aviso, tempoRelativo,
   dialogo, confirmar, verImagem, avisoRapido, campo, crescer, escolherArquivo, prepararImagem,
   recorteQuadrado, corDoLado, comAlfa, CORES, aoSegurar, menuAcoes, copiarTexto,
-} from './ui.js?v=4';
-import { telaChat } from './chat.js?v=4';
-import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=4';
-import { iniciarCronos } from './cronos.js?v=4';
+} from './ui.js?v=5';
+import { telaChat } from './chat.js?v=5';
+import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=5';
+import { iniciarCronos } from './cronos.js?v=5';
+import {
+  abaMissoes, cartaoMissaoNoPost, celebrar, seloMissao, linhaTorcida, comentarioTorcida, fasNoPerfil,
+} from './missoes.js?v=5';
 import {
   tocar, tremer, ceuEstrelado, textoRico, aoTocarDuas, coracaoPulando, compartilhar, esqueletoFeed,
   interruptor, Preferencias,
-} from './efeitos.js?v=4';
+} from './efeitos.js?v=5';
 
-export const VERSAO = '1.13';
+export const VERSAO = '1.14';
 const SERVIDOR = 'https://fpkwybioawkvqxokygch.supabase.co';
 const CHAVE = 'sb_publishable_KeZAL9zM4pxfUW2yflmPDg_3gFvAEa4';
 const EMOJIS_REACAO = ['❤️', '😂', '😮', '😢', '😡', '🔥', '⚡', '👍'];
@@ -114,7 +117,7 @@ function novoContexto() {
   return ctx;
 }
 
-const PRECISA_ATIVO = new Set(['feed', 'campistas', 'mensagens', 'eu', 'post', 'perfil', 'chat', 'elenco']);
+const PRECISA_ATIVO = new Set(['feed', 'campistas', 'missoes', 'mensagens', 'eu', 'post', 'perfil', 'chat', 'elenco']);
 
 function mostrar() {
   if (telaAtual) telaAtual.encerrar();
@@ -136,8 +139,11 @@ function mostrar() {
     case 'entrar': return telaEntrar(ctx);
     case 'escolher': return telaEscolher(ctx);
     case 'personagem': return telaEditarPersonagem(ctx, r[1] === 'editar' ? r[2] : null);
-    case 'feed': case 'campistas': case 'mensagens': case 'eu': return telaPrincipal(ctx, nome);
-    case 'post': return r[1] === 'novo' ? telaNovoPost(ctx) : telaPost(ctx, r[1]);
+    case 'feed': case 'campistas': case 'missoes': case 'mensagens': case 'eu': return telaPrincipal(ctx, nome);
+    case 'post':
+      if (r[1] === 'novo') return telaNovoPost(ctx);
+      if (r[1] === 'missao') return telaNovoPost(ctx, r[2]);
+      return telaPost(ctx, r[1]);
     case 'perfil': return telaPerfil(ctx, r[1]);
     case 'chat': return telaChat(app, ctx, r[1]);
     case 'elenco': return r[1] ? telaElencoChat(app, ctx, r[1]) : telaElenco(app, ctx);
@@ -179,7 +185,7 @@ function escolherEmoji(ancora, atual, aoEscolher) {
   menu.style.top = `${acima > 8 ? acima : r.bottom + 8}px`;
 }
 
-function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApagar, animar = false, aoRt = null, aoPerfilRt = null }) {
+function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApagar, animar = false, aoRt = null, aoPerfilRt = null, missao = null }) {
   const autor = post.personagem || {};
   const minha = reacaoDe(post, euId);
   const outros = resumoReacoes(post).map(([e]) => e).filter((e) => e !== minha).slice(0, 3);
@@ -223,15 +229,17 @@ function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApa
         h('div', { class: 'nome cortar', texto: autor.nome || 'Campista' }),
         h('div', { class: 'pequeno suave cortar', texto: `${autor.progenitor || ''} · ${tempoRelativo(post.criado_em)}` })),
       autor.lado ? seloLado(autor.lado) : null),
+    missao ? seloMissao(missao) : null,
     post.texto && post.texto.trim() ? h('div', { class: 'corpo' }, textoRico(post.texto)) : null,
     midia,
+    missao ? linhaTorcida(missao) : null,
     h('div', { class: 'acoes' },
       botaoReagir,
       h('button', {
         type: 'button', class: 'botao-icone', 'aria-label': 'Comentar',
         onclick: (e) => { e.stopPropagation(); if (aoAbrir) aoAbrir(); },
       }, icone('comentar')),
-      h('span', { class: 'num', texto: String(totalComentarios(post)) }),
+      h('span', { class: 'num', texto: String(totalComentarios(post) + ((missao && missao.comentarios) || 0)) }),
       aoRt || totalRts(post) ? h('button', {
         type: 'button', class: `botao-icone rt${deiRt ? ' minha' : ''}`, 'aria-label': deiRt ? 'Desfazer RT' : 'Dar RT', disabled: !aoRt,
         onclick: (e) => { e.stopPropagation(); tocar('pop'); tremer(); if (aoRt) aoRt(); },
@@ -275,7 +283,8 @@ function comReacao(post, eu, emoji) {
 
 /** Lista de posts (feed geral ou de um personagem), com mais posts ao rolar. */
 function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, aoMudar, topoLista = null }) {
-  const m = guardada || { posts: null, acabou: false, erro: null, carregandoMais: false, versao: estado.versaoFeed, soSeguindo: false };
+  const m = guardada || { posts: null, acabou: false, erro: null, carregandoMais: false, versao: estado.versaoFeed, soSeguindo: false, missoes: {} };
+  if (!m.missoes) m.missoes = {};
   const euId = () => (estado.ativo ? estado.ativo.id : null);
   const cartoes = new Map();
   const vistos = new Set();
@@ -290,7 +299,16 @@ function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, 
     aoApagar: () => apagar(p.id),
     aoRt: euId() ? () => rt(p.id) : null,
     aoPerfilRt: (id) => ir(`perfil/${id}`),
+    missao: m.missoes[p.id] || null,
   });
+
+  /** 1.14: selo e torcida dos posts de missão. Servidor sem missões: nada muda. */
+  async function buscarMissoes(lista, juntar) {
+    let achadas = {};
+    try { achadas = await repos.missoes.posts(lista.map((p) => p.id)); } catch (_) { return; }
+    m.missoes = juntar ? { ...m.missoes, ...achadas } : achadas;
+    if (ctx.viva && Object.keys(achadas).length) desenhar();
+  }
 
   function desenhar() {
     if (!ctx.viva) return;
@@ -336,6 +354,7 @@ function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, 
       m.posts = novos;
       m.acabou = novos.length < 30;
       m.versao = estado.versaoFeed;
+      buscarMissoes(novos, false);
     } catch (e) { m.erro = erroTexto(e); }
     desenhar();
   }
@@ -349,6 +368,7 @@ function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, 
       const ids = new Set(m.posts.map(chaveLista));
       m.posts = m.posts.concat(mais.filter((p) => !ids.has(chaveLista(p))));
       m.acabou = mais.length < 30;
+      buscarMissoes(mais, true);
     } catch (e) { m.erro = erroTexto(e); }
     m.carregandoMais = false;
     desenhar();
@@ -661,6 +681,7 @@ function telaEditarPersonagem(ctx, id) {
 const ABAS = [
   ['feed', 'Feed', 'casa'],
   ['campistas', 'Campistas', 'rosto'],
+  ['missoes', 'Missões', 'estrela'],
   ['mensagens', 'Mensagens', 'email'],
   ['eu', 'Perfil', 'conta'],
 ];
@@ -706,6 +727,7 @@ function telaPrincipal(ctx, aba) {
 
   if (aba === 'feed') abaFeed(ctx, area, topo);
   else if (aba === 'campistas') abaCampistas(ctx, area);
+  else if (aba === 'missoes') abaMissoes(ctx, area);
   else if (aba === 'mensagens') abaConversas(ctx, area, mostrarNaoLidas);
   else perfilConteudo(ctx, area, ativo.id, true);
 }
@@ -918,6 +940,7 @@ function perfilConteudo(ctx, area, id, abaEu) {
     const contadores = h('div', { class: 'contadores-rede' });
     const botaoSeguir = h('span', {});
     const erroRede = h('div', { class: 'erro' });
+    const fas = h('div', { class: 'fas-perfil' });
     limpar(rol,
       h('div', { class: 'perfil-topo' },
         h('div', { class: 'faixa', style: { background: `radial-gradient(ellipse at 50% 30%, ${comAlfa(cor, 0.6)}, ${comAlfa(cor, 0.15)} 55%, transparent 80%)` } }),
@@ -927,6 +950,7 @@ function perfilConteudo(ctx, area, id, abaEu) {
           h('div', { class: 'suave', texto: descricaoProgenitor(p.progenitor, p.chale) }),
           h('div', { style: { marginTop: '6px' } }, seloLado(p.lado)),
           p.jogador ? h('div', { class: 'suave pequeno', style: { marginTop: '6px' }, texto: `Jogado por ${p.jogador}` }) : null,
+          fas,
           p.bio ? h('div', { class: 'bio', texto: p.bio }) : null,
           contadores,
           h('div', { class: 'botoes' },
@@ -952,6 +976,7 @@ function perfilConteudo(ctx, area, id, abaEu) {
       h('div', { style: { height: '32px' } }));
     listaPosts(ctx, { personagemId: id, onde: posts });
     rede(p, contadores, botaoSeguir, erroRede);
+    fasNoPerfil(ctx, p.id, fas);
   }
 
   /** 1.13: seguidores, seguindo, RTs e o botão Seguir. Servidor sem a 1.13: não mostra nada. */
@@ -1028,9 +1053,12 @@ function trocarSenha(p) {
 
 // ---------------------------------------------------------------- Novo post
 
-function telaNovoPost(ctx) {
+function telaNovoPost(ctx, missaoId = null) {
   const ativo = estado.ativo;
   let imagem = null; let video = null; let urlPrevia = null; let ocupado = false;
+  // 1.14: post feito para uma missão. Depois de publicar, entrega a missão sozinho.
+  let missao = null;
+  const caixaMissao = h('div', { style: { marginTop: '12px' } });
   const texto = h('textarea', { class: 'texto-livre', maxlength: 2000, placeholder: 'O que está acontecendo no acampamento?' });
   const contador = h('div', { class: 'rotulo', style: { marginTop: '12px' }, texto: '0/2000' });
   const previa = h('div', {});
@@ -1039,12 +1067,12 @@ function telaNovoPost(ctx) {
   const botoes = h('div', { style: { display: 'flex', gap: '10px', marginTop: '12px', flexWrap: 'wrap' } });
 
   const raiz = h('div', { class: 'tela' },
-    barraTopo({ titulo: 'Novo status', fechar: () => voltar('feed'), direita: postar }),
+    barraTopo({ titulo: missaoId ? 'Post da missão' : 'Novo status', fechar: () => voltar('feed'), direita: postar }),
     h('div', { class: 'rolagem' }, h('div', { style: { padding: '16px' } },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
         avatar(ativo.foto_url, ativo.nome, ativo.lado, 44),
         h('div', {}, h('div', { class: 'nome', texto: ativo.nome }), h('div', { class: 'suave pequeno', texto: 'postando como este personagem' }))),
-      texto, previa, botoes,
+      caixaMissao, texto, previa, botoes,
       h('div', { class: 'suave pequeno', style: { marginTop: '6px' }, texto: 'Vídeos curtos, até 15 MB. Palavras de teor sexual são bloqueadas.' }),
       msgErro, contador)));
   limpar(app, raiz);
@@ -1088,14 +1116,30 @@ function telaNovoPost(ctx) {
   }
   async function enviar() {
     if (!pode()) return;
+    const problema = missao ? problemaNoPost(missao, texto.value, !!imagem, !!video) : null;
+    if (problema) { tocar('erro'); msgErro.textContent = problema; return; }
     ocupado = true; msgErro.textContent = ''; atualizar();
     try {
       const url = imagem ? await repos.midia.enviar(imagem, 'image/jpeg') : null;
       const urlVideo = video ? await repos.midia.enviar(video, video.type || 'video/quicktime') : null;
-      await repos.posts.publicar(ativo.id, texto.value, url, urlVideo);
+      const criado = await repos.posts.publicar(ativo.id, texto.value, url, urlVideo);
       tocar('postar');
       estado.versaoFeed += 1;
-      voltar('feed');
+      if (!missao) { voltar('feed'); return; }
+      try {
+        const e = await repos.missoes.entregar(ativo.id, missao.id, criado && criado.id ? criado.id : null);
+        tocar(e && e.subiu ? 'critico' : 'pop');
+        celebrar(e, missao.titulo, () => voltar('feed'));
+      } catch (e) {
+        // O post já saiu. A missão pode ser entregue depois na aba Missões.
+        missao = null; limpar(caixaMissao);
+        texto.value = ''; imagem = null; video = null;
+        ocupado = false;
+        if (ctx.viva) {
+          atualizar();
+          msgErro.textContent = `Seu post foi publicado, mas a missão não foi entregue: ${erroTexto(e)} Dá para entregar depois na aba Missões, com "Usar meu último post".`;
+        }
+      }
     } catch (e) {
       tocar('erro');
       ocupado = false;
@@ -1105,6 +1149,12 @@ function telaNovoPost(ctx) {
   ctx.aoSair(() => { if (urlPrevia) URL.revokeObjectURL(urlPrevia); });
   atualizar();
   crescer(texto, 99999);
+  if (missaoId) {
+    repos.missoes.lista(ativo.id).then((l) => {
+      missao = l.find((x) => x.id === missaoId) || null;
+      if (ctx.viva && missao) limpar(caixaMissao, cartaoMissaoNoPost(missao));
+    }).catch(() => {});
+  }
 }
 
 // ---------------------------------------------------------------- Post e comentários
@@ -1112,6 +1162,7 @@ function telaNovoPost(ctx) {
 function telaPost(ctx, id) {
   const ativo = estado.ativo;
   let post = null; let comentarios = []; let nomes = []; let lista = []; let enviando = false;
+  let missaoDoPost = null; let torcida = [];
   const rol = h('div', { class: 'rolagem' });
   const sugestoes = h('div', { class: 'sugestoes' });
   const entrada = h('textarea', { rows: 1, maxlength: 1000, placeholder: `Comentar como ${ativo.nome} (use @ para marcar)` });
@@ -1153,6 +1204,10 @@ function telaPost(ctx, id) {
       if (!p) throw new Error('Esse post foi apagado.');
       post = p;
       comentarios = await repos.posts.comentarios(id);
+      try {
+        missaoDoPost = (await repos.missoes.posts([id]))[id] || null;
+        torcida = missaoDoPost ? await repos.missoes.comentarios(id) : [];
+      } catch (_) { /* sem missões: segue igual */ }
       if (ctx.viva) { barra.hidden = false; desenhar(); atualizarEnvio(); }
     } catch (e) {
       if (ctx.viva) { if (post) avisoRapido(erroTexto(e)); else limpar(rol, aviso('Não deu para abrir', erroTexto(e))); }
@@ -1169,8 +1224,10 @@ function telaPost(ctx, id) {
         aoApagar: async () => {
           try { await repos.posts.excluir(post.id); estado.versaoFeed += 1; voltar('feed'); } catch (e) { avisoRapido(erroTexto(e)); }
         },
+        missao: missaoDoPost,
       }),
-      h('div', { class: 'rotulo', style: { padding: '10px 20px' }, texto: comentarios.length ? 'COMENTÁRIOS' : 'Nenhum comentário ainda.' }),
+      h('div', { class: 'rotulo', style: { padding: '10px 20px' }, texto: comentarios.length || torcida.length ? 'COMENTÁRIOS' : 'Nenhum comentário ainda.' }),
+      torcida.map(comentarioTorcida),
       comentarios.map((c) => {
         const a = c.personagem || {};
         return h('div', { class: 'comentario' },
