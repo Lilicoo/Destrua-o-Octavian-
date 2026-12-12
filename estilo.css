@@ -638,3 +638,33 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------------- 1.13: deuses e elenco, RT e seguir ---------------- */
+.selo-auto {
+  display: inline-block; align-self: flex-start; margin-top: 4px; padding: 1px 8px; border-radius: 999px;
+  background: var(--mar); color: var(--noite); font-size: 10px; font-weight: 700; white-space: nowrap;
+}
+.cartao-elenco {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 1px solid var(--borda);
+  border-radius: 18px; background: linear-gradient(180deg, #232d5c, var(--superficie-alta)); color: var(--texto); text-align: left;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .35);
+}
+.cartao-elenco:active { transform: scale(.98); }
+.cartao-elenco .raio { font-size: 26px; }
+.cartao-elenco .nomes { flex: 1; min-width: 0; }
+.cartao-elenco .nome { font-weight: 700; }
+.linha-campista .nomes .selo-auto { margin-top: 3px; }
+.atalhos-elenco { padding-top: 6px; }
+.chip.atalho { background: var(--ouro); color: var(--noite); border-color: transparent; border-radius: 999px; font-weight: 600; }
+.chip.atalho:disabled { opacity: .5; }
+.balao.rumor { background: rgba(192, 57, 91, .55); }
+.balao.em-pessoa { background: rgba(63, 184, 175, .45); }
+.rotulo-fala { font-size: 11px; font-weight: 700; color: var(--ouro); margin-bottom: 2px; }
+.post .rt-de { margin-bottom: 8px; }
+.botao-icone.rt { border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; width: auto; padding: 0 10px; font-size: 18px; }
+.botao-icone.rt .num { font-size: 14px; color: var(--texto-suave); }
+.botao-icone.rt.minha .num { color: var(--ouro); font-weight: 700; }
+.abas-feed { padding-top: 8px; }
+.contadores-rede { display: flex; gap: 22px; justify-content: center; margin-top: 12px; }
+.contador-rede { display: flex; flex-direction: column; align-items: center; }
+.cartao-titular { margin-top: 14px; text-align: left; }

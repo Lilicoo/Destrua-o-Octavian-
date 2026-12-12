@@ -1,23 +1,25 @@
 // Íris · New Gen — versão web (iPhone e qualquer navegador).
-// Mesmo servidor, mesmas contas e mesmas funções do app Android 1.11.
+// Mesmo servidor, mesmas contas e mesmas funções do app Android 1.13.
 
 import {
   Supabase, criarRepos, mensagemAmigavel, ConfirmeEmail, SessaoExpirada,
   LADOS, DEUSES, totalComentarios, reacaoDe, resumoReacoes, Marcacoes, normalizarTipo, LIMITE_BYTES,
-} from './api.js?v=3';
+  totalRts, rtDe, chaveLista, momento,
+} from './api.js?v=4';
 import {
   h, limpar, icone, botaoIcone, avatar, seloLado, descricaoProgenitor, carregando, aviso, tempoRelativo,
   dialogo, confirmar, verImagem, avisoRapido, campo, crescer, escolherArquivo, prepararImagem,
   recorteQuadrado, corDoLado, comAlfa, CORES, aoSegurar, menuAcoes, copiarTexto,
-} from './ui.js?v=3';
-import { telaChat } from './chat.js?v=3';
-import { iniciarCronos } from './cronos.js?v=3';
+} from './ui.js?v=4';
+import { telaChat } from './chat.js?v=4';
+import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=4';
+import { iniciarCronos } from './cronos.js?v=4';
 import {
   tocar, tremer, ceuEstrelado, textoRico, aoTocarDuas, coracaoPulando, compartilhar, esqueletoFeed,
   interruptor, Preferencias,
-} from './efeitos.js?v=3';
+} from './efeitos.js?v=4';
 
-export const VERSAO = '1.11';
+export const VERSAO = '1.13';
 const SERVIDOR = 'https://fpkwybioawkvqxokygch.supabase.co';
 const CHAVE = 'sb_publishable_KeZAL9zM4pxfUW2yflmPDg_3gFvAEa4';
 const EMOJIS_REACAO = ['❤️', '😂', '😮', '😢', '😡', '🔥', '⚡', '👍'];
@@ -112,7 +114,7 @@ function novoContexto() {
   return ctx;
 }
 
-const PRECISA_ATIVO = new Set(['feed', 'campistas', 'mensagens', 'eu', 'post', 'perfil', 'chat']);
+const PRECISA_ATIVO = new Set(['feed', 'campistas', 'mensagens', 'eu', 'post', 'perfil', 'chat', 'elenco']);
 
 function mostrar() {
   if (telaAtual) telaAtual.encerrar();
@@ -138,6 +140,7 @@ function mostrar() {
     case 'post': return r[1] === 'novo' ? telaNovoPost(ctx) : telaPost(ctx, r[1]);
     case 'perfil': return telaPerfil(ctx, r[1]);
     case 'chat': return telaChat(app, ctx, r[1]);
+    case 'elenco': return r[1] ? telaElencoChat(app, ctx, r[1]) : telaElenco(app, ctx);
     default: return ir('feed', true);
   }
 }
@@ -176,7 +179,7 @@ function escolherEmoji(ancora, atual, aoEscolher) {
   menu.style.top = `${acima > 8 ? acima : r.bottom + 8}px`;
 }
 
-function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApagar, animar = false }) {
+function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApagar, animar = false, aoRt = null, aoPerfilRt = null }) {
   const autor = post.personagem || {};
   const minha = reacaoDe(post, euId);
   const outros = resumoReacoes(post).map(([e]) => e).filter((e) => e !== minha).slice(0, 3);
@@ -208,7 +211,12 @@ function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApa
     if (r === 'copiado') avisoRapido('Texto copiado para mandar onde quiser.');
     else if (r === 'falhou') avisoRapido('Não deu para compartilhar.');
   };
+  const deiRt = rtDe(post, euId);
   const art = h('article', { class: `post${aoAbrir ? ' toque' : ''}${animar ? ' entrar' : ''}` },
+    post.rtPor ? h('div', {
+      class: `pequeno suave rt-de${aoPerfilRt ? ' toque' : ''}`, texto: `🔁 ${post.rtPor.nome} repostou · ${tempoRelativo(momento(post))}`,
+      onclick: aoPerfilRt ? (e) => { e.stopPropagation(); aoPerfilRt(post.rtPor.id); } : null,
+    }) : null,
     h('div', { class: 'autor' },
       avatar(autor.foto_url, autor.nome || '?', autor.lado || '', 42, aoPerfil),
       h('div', { class: `nomes${aoPerfil ? ' toque' : ''}`, onclick: aoPerfil ? (e) => { e.stopPropagation(); aoPerfil(); } : null },
@@ -224,6 +232,10 @@ function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApa
         onclick: (e) => { e.stopPropagation(); if (aoAbrir) aoAbrir(); },
       }, icone('comentar')),
       h('span', { class: 'num', texto: String(totalComentarios(post)) }),
+      aoRt || totalRts(post) ? h('button', {
+        type: 'button', class: `botao-icone rt${deiRt ? ' minha' : ''}`, 'aria-label': deiRt ? 'Desfazer RT' : 'Dar RT', disabled: !aoRt,
+        onclick: (e) => { e.stopPropagation(); tocar('pop'); tremer(); if (aoRt) aoRt(); },
+      }, h('span', { texto: '🔁' }), h('span', { class: 'num', texto: String(totalRts(post)) })) : null,
       h('button', {
         type: 'button', class: 'botao-icone', 'aria-label': 'Compartilhar',
         onclick: (e) => { e.stopPropagation(); repartir(); },
@@ -262,32 +274,36 @@ function comReacao(post, eu, emoji) {
 }
 
 /** Lista de posts (feed geral ou de um personagem), com mais posts ao rolar. */
-function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, aoMudar }) {
-  const m = guardada || { posts: null, acabou: false, erro: null, carregandoMais: false, versao: estado.versaoFeed };
+function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, aoMudar, topoLista = null }) {
+  const m = guardada || { posts: null, acabou: false, erro: null, carregandoMais: false, versao: estado.versaoFeed, soSeguindo: false };
   const euId = () => (estado.ativo ? estado.ativo.id : null);
   const cartoes = new Map();
   const vistos = new Set();
 
   const desenharCartao = (p) => cartaoPost(p, {
-    animar: !vistos.has(p.id) && vistos.add(p.id) && true,
+    animar: !vistos.has(chaveLista(p)) && vistos.add(chaveLista(p)) && true,
     euId: euId(),
     podeApagar: p.dono === sb.usuarioId || estado.mestre,
     aoReagir: (e) => reagir(p.id, e),
     aoAbrir: () => ir(`post/${p.id}`),
     aoPerfil: personagemId ? null : () => ir(`perfil/${p.personagem_id}`),
     aoApagar: () => apagar(p.id),
+    aoRt: euId() ? () => rt(p.id) : null,
+    aoPerfilRt: (id) => ir(`perfil/${id}`),
   });
 
   function desenhar() {
     if (!ctx.viva) return;
     cartoes.clear();
     if (m.posts == null) {
-      limpar(onde, m.erro ? aviso('Não deu para carregar', m.erro, 'Tentar de novo', recarregar) : (personagemId ? carregando() : esqueletoFeed()));
+      limpar(onde, topoLista ? topoLista(m) : null, m.erro ? aviso('Não deu para carregar', m.erro, 'Tentar de novo', recarregar) : (personagemId ? carregando() : esqueletoFeed()));
       return;
     }
-    const itens = m.posts.map((p) => { const c = desenharCartao(p); cartoes.set(p.id, c); return c; });
+    const itens = m.posts.map((p) => { const c = desenharCartao(p); cartoes.set(chaveLista(p), c); return c; });
     limpar(onde,
-      !m.posts.length && !personagemId ? aviso('O acampamento está quieto', 'Ninguém postou ainda. Que tal ser o primeiro? Toque no botão dourado.') : null,
+      topoLista ? topoLista(m) : null,
+      !m.posts.length && !personagemId && m.soSeguindo ? aviso('Nada de quem você segue', 'Abra o perfil de um campista e toque em Seguir para ver os posts e RTs dele aqui.') : null,
+      !m.posts.length && !personagemId && !m.soSeguindo ? aviso('O acampamento está quieto', 'Ninguém postou ainda. Que tal ser o primeiro? Toque no botão dourado.') : null,
       !m.posts.length && personagemId ? h('div', { class: 'suave centro', style: { padding: '24px' }, texto: 'Nenhum post ainda.' }) : null,
       itens,
       m.carregandoMais ? carregando(true) : null,
@@ -297,13 +313,16 @@ function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, 
     if (aoMudar) aoMudar(m);
   }
 
+  /** Redesenha todos os cartões do post [id] (ele pode aparecer sozinho e como RT). */
   function trocarCartao(id) {
-    const p = m.posts && m.posts.find((x) => x.id === id);
-    const velho = cartoes.get(id);
-    if (!p || !velho || !velho.isConnected) return desenhar();
-    const novo = desenharCartao(p);
-    velho.replaceWith(novo);
-    cartoes.set(id, novo);
+    const copias = (m.posts || []).filter((x) => x.id === id);
+    for (const p of copias) {
+      const velho = cartoes.get(chaveLista(p));
+      if (!velho || !velho.isConnected) return desenhar();
+      const novo = desenharCartao(p);
+      velho.replaceWith(novo);
+      cartoes.set(chaveLista(p), novo);
+    }
     if (aoMudar) aoMudar(m);
   }
 
@@ -311,7 +330,9 @@ function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, 
     m.erro = null;
     if (m.posts == null) desenhar();
     try {
-      const novos = await repos.posts.feed({ personagemId });
+      const eu = euId();
+      m.seguidos = m.soSeguindo && !personagemId && eu ? [...await repos.rede.seguindo(eu), eu] : null;
+      const novos = await repos.posts.feed({ personagemId, deQuem: m.seguidos });
       m.posts = novos;
       m.acabou = novos.length < 30;
       m.versao = estado.versaoFeed;
@@ -324,9 +345,9 @@ function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, 
     m.carregandoMais = true;
     desenhar();
     try {
-      const mais = await repos.posts.feed({ antesDe: m.posts[m.posts.length - 1].criado_em, personagemId });
-      const ids = new Set(m.posts.map((p) => p.id));
-      m.posts = m.posts.concat(mais.filter((p) => !ids.has(p.id)));
+      const mais = await repos.posts.feed({ antesDe: momento(m.posts[m.posts.length - 1]), personagemId, deQuem: m.seguidos || null });
+      const ids = new Set(m.posts.map(chaveLista));
+      m.posts = m.posts.concat(mais.filter((p) => !ids.has(chaveLista(p))));
       m.acabou = mais.length < 30;
     } catch (e) { m.erro = erroTexto(e); }
     m.carregandoMais = false;
@@ -349,6 +370,34 @@ function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, 
     }
   }
 
+  async function rt(id) {
+    const eu = euId();
+    const p = m.posts.find((x) => x.id === id);
+    if (!eu || !p) return;
+    const tinha = rtDe(p, eu);
+    const trocar = (sim) => {
+      m.posts = m.posts
+        .filter((x) => sim || !(x.id === id && x.rtPor && x.rtPor.id === eu))
+        .map((x) => (x.id === id ? { ...x, reposts: [...(x.reposts || []).filter((r) => r.personagem_id !== eu), ...(sim ? [{ personagem_id: eu }] : [])] } : x));
+    };
+    trocar(!tinha);
+    if (tinha) desenhar(); else trocarCartao(id);
+    try {
+      await repos.posts.alternarRt(id, eu, tinha);
+    } catch (e) {
+      trocar(tinha);
+      desenhar();
+      avisoRapido(erroTexto(e));
+    }
+  }
+
+  function mostrarSeguindo(sim) {
+    if (m.soSeguindo === sim) return;
+    m.soSeguindo = sim;
+    m.posts = null;
+    recarregar();
+  }
+
   async function apagar(id) {
     try {
       await repos.posts.excluir(id);
@@ -364,7 +413,7 @@ function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, 
   }
 
   if (m.posts == null || m.versao !== estado.versaoFeed) recarregar(); else desenhar();
-  return { recarregar, modelo: m };
+  return { recarregar, mostrarSeguindo, modelo: m };
 }
 
 // ---------------------------------------------------------------- Entrada
@@ -669,8 +718,14 @@ function abaFeed(ctx, area, topo) {
   topo.firstChild.replaceWith(atualizar);
   area.append(rol, h('button', { type: 'button', class: 'fab', 'aria-label': 'Novo post', onclick: () => ir('post/novo') }, icone('mais')));
   const voltarAoPonto = estado.feed && estado.feed.versao === estado.versaoFeed ? estado.feed.rolagem || 0 : 0;
-  const l = listaPosts(ctx, {
-    guardada: estado.feed, onde: lista, rolagem: rol,
+  let l = null;
+  const abas = (m) => h('div', { class: 'chips abas-feed' }, [[false, 'Todos'], [true, 'Seguindo']].map(([v, rotulo]) => h('button', {
+    type: 'button', class: `chip${!!m.soSeguindo === v ? ' ativo' : ''}`, texto: rotulo,
+    style: !!m.soSeguindo === v ? { background: 'rgba(232,184,74,.25)', color: CORES.ouro } : null,
+    onclick: () => { if (!!m.soSeguindo !== v) { tocar('clique'); l.mostrarSeguindo(v); } },
+  })));
+  l = listaPosts(ctx, {
+    guardada: estado.feed, onde: lista, rolagem: rol, topoLista: abas,
     aoMudar: (m) => { estado.feed = m; },
   });
   atualizar.addEventListener('click', async () => {
@@ -795,7 +850,7 @@ function abaConversas(ctx, area, aoContar) {
       return;
     }
     const topo = rol.scrollTop;
-    limpar(conteudo, h('div', { style: { padding: '6px 10px', display: 'flex', flexDirection: 'column', gap: '8px' } }, lista.map((c) => h('button', {
+    limpar(conteudo, h('div', { style: { padding: '6px 10px', display: 'flex', flexDirection: 'column', gap: '8px' } }, cartaoContatosAutomaticos(() => ir('elenco')), lista.map((c) => h('button', {
         type: 'button', class: 'conversa', onclick: () => ir(`chat/${c.outro_id}`),
       },
       avatar(c.outro_foto, c.outro_nome, c.outro_lado, 52),
@@ -816,7 +871,8 @@ function abaConversas(ctx, area, aoContar) {
       aoContar(lista.reduce((t, c) => t + (c.nao_lidas || 0), 0));
       if (!lista.length) {
         caixaBusca.hidden = true;
-        limpar(conteudo, aviso('Nenhuma mensagem de Íris', 'Abra o perfil de um campista e toque em "Mensagem de Íris" para começar uma conversa.', 'Procurar campistas', () => ir('campistas', true)));
+        limpar(conteudo, h('div', { style: { padding: '6px 10px' } }, cartaoContatosAutomaticos(() => ir('elenco'))),
+          aviso('Nenhuma mensagem de Íris', 'Abra o perfil de um campista e toque em "Mensagem de Íris" para começar uma conversa.', 'Procurar campistas', () => ir('campistas', true)));
         return;
       }
       ultimaLista = lista;
@@ -859,6 +915,9 @@ function perfilConteudo(ctx, area, id, abaEu) {
     const meu = p.dono === sb.usuarioId;
     const cor = corDoLado(p.lado);
     const posts = h('div', {});
+    const contadores = h('div', { class: 'contadores-rede' });
+    const botaoSeguir = h('span', {});
+    const erroRede = h('div', { class: 'erro' });
     limpar(rol,
       h('div', { class: 'perfil-topo' },
         h('div', { class: 'faixa', style: { background: `radial-gradient(ellipse at 50% 30%, ${comAlfa(cor, 0.6)}, ${comAlfa(cor, 0.15)} 55%, transparent 80%)` } }),
@@ -869,9 +928,13 @@ function perfilConteudo(ctx, area, id, abaEu) {
           h('div', { style: { marginTop: '6px' } }, seloLado(p.lado)),
           p.jogador ? h('div', { class: 'suave pequeno', style: { marginTop: '6px' }, texto: `Jogado por ${p.jogador}` }) : null,
           p.bio ? h('div', { class: 'bio', texto: p.bio }) : null,
+          contadores,
           h('div', { class: 'botoes' },
+            botaoSeguir,
             meu || estado.mestre ? h('button', { type: 'button', class: 'botao contorno', onclick: () => ir(`personagem/editar/${p.id}`) }, icone('lapis'), 'Editar') : null,
             !meu && ativo ? h('button', { type: 'button', class: 'botao mar', onclick: () => ir(`chat/${p.id}`) }, icone('email'), 'Mensagem de Íris') : null),
+          erroRede,
+          meu ? cartaoTitular(ctx, p) : null,
           estado.mestre && !meu ? h('div', { class: 'botoes', style: { marginTop: '10px' } },
             h('button', { type: 'button', class: 'botao contorno', onclick: () => trocarSenha(p) }, icone('cadeado'), 'Trocar senha')) : null,
           abaEu ? [
@@ -888,6 +951,38 @@ function perfilConteudo(ctx, area, id, abaEu) {
       posts,
       h('div', { style: { height: '32px' } }));
     listaPosts(ctx, { personagemId: id, onde: posts });
+    rede(p, contadores, botaoSeguir, erroRede);
+  }
+
+  /** 1.13: seguidores, seguindo, RTs e o botão Seguir. Servidor sem a 1.13: não mostra nada. */
+  async function rede(p, contadores, botaoSeguir, erroRede) {
+    let c;
+    try { c = await repos.rede.contagem(p.id); } catch (_) { return; }
+    if (!ctx.viva) return;
+    const desenharContadores = () => limpar(contadores,
+      [[c.seguidores, Number(c.seguidores) === 1 ? 'seguidor' : 'seguidores'], [c.seguindo, 'seguindo'], [c.rts, Number(c.rts) === 1 ? 'RT' : 'RTs']]
+        .map(([n, r]) => h('div', { class: 'contador-rede' }, h('b', { texto: String(n) }), h('span', { class: 'suave pequeno', texto: r }))));
+    desenharContadores();
+    if (!ativo || ativo.id === p.id) return;
+    let sigo;
+    try { sigo = await repos.rede.segue(ativo.id, p.id); } catch (_) { return; }
+    let ocupado = false;
+    const desenharBotao = () => limpar(botaoSeguir, h('button', {
+      type: 'button', class: sigo ? 'botao contorno' : 'botao', texto: sigo ? 'Seguindo' : 'Seguir', disabled: ocupado,
+      onclick: async () => {
+        ocupado = true; desenharBotao();
+        try {
+          if (sigo) await repos.rede.deixarDeSeguir(ativo.id, p.id); else await repos.rede.seguir(ativo.id, p.id);
+          c = { ...c, seguidores: Math.max(0, Number(c.seguidores) + (sigo ? -1 : 1)) };
+          sigo = !sigo;
+          erroRede.textContent = '';
+          tocar('pop');
+          desenharContadores();
+        } catch (e) { erroRede.textContent = erroTexto(e); }
+        ocupado = false; desenharBotao();
+      },
+    }));
+    if (ctx.viva) desenharBotao();
   }
   carregar();
 }

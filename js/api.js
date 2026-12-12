@@ -25,6 +25,13 @@ export function mensagemAmigavel(e) {
   if (e instanceof ErroServidor) {
     const m = (e.message || '').toLowerCase();
     const c = e.codigo || '';
+    if (m.includes('iris_elenco')) {
+      const i = m.indexOf('iris_elenco:');
+      return i >= 0 ? e.message.slice(i + 'iris_elenco:'.length).trim() : 'Esse contato não está disponível.';
+    }
+    if (m.includes('iris_devagar')) return 'Calma! Muitas ações seguidas. Espere um minuto e tente de novo.';
+    if (m.includes('seguidores_nao_a_si')) return 'Não dá para seguir a si mesmo.';
+    if (c === '23505') return 'Isso já foi feito.';
     if (m.includes('iris_proibido')) return 'Esse texto tem palavra que não é permitida no Íris. Troque e tente de novo.';
     if (m.includes('iris_so_mestre')) return 'Só o mestre pode trocar a senha de outra conta.';
     if (m.includes('iris_senha_curta')) return 'A senha precisa ter pelo menos 8 caracteres.';
@@ -265,6 +272,45 @@ export const DEUSES = [
 const RESUMO = 'id,nome,foto_url,progenitor,lado';
 const SELECAO_POST = `*,personagem:personagens!posts_personagem_fk(${RESUMO}),`
   + 'reacoes(emoji,personagem_id),comentarios!comentarios_post_fk(count)';
+// 1.13: quem deu RT em cada post. Servidor sem a 1.13 continua funcionando sem RT.
+const SELECAO_POST_REDE = `${SELECAO_POST},reposts!reposts_post_fk(personagem_id)`;
+
+export const totalRts = (p) => (p.reposts || []).length;
+export const rtDe = (p, id) => !!id && (p.reposts || []).some((r) => r.personagem_id === id);
+/** Chave única na lista: o mesmo post pode aparecer sozinho e como RT de alguém. */
+export const chaveLista = (p) => (p.rtPor ? `rt:${p.rtPor.id}:${p.id}` : p.id);
+/** Momento que ordena o feed: o do RT, quando é um RT. */
+export const momento = (p) => p.rtEm || p.criado_em;
+
+/** Junta posts e RTs pela hora, mais novos primeiro, e corta em [limite]. */
+export function juntarFeed(posts, rts, limite) {
+  const vistos = new Set();
+  return [...posts, ...rts]
+    .sort((a, b) => (momento(a) < momento(b) ? 1 : momento(a) > momento(b) ? -1 : 0))
+    .filter((p) => { const k = chaveLista(p); if (vistos.has(k)) return false; vistos.add(k); return true; })
+    .slice(0, limite);
+}
+
+const semRede = (e) => e instanceof ErroServidor
+  && ['PGRST200', 'PGRST205', '42P01'].includes(e.codigo || '') && /repost/i.test(e.message || '');
+
+/** Busca sem acento e sem maiúscula, igual ao campo "busca" do servidor. */
+export const normalizarBusca = (t) => String(t || '').toLowerCase().normalize('NFD')
+  .replace(/\p{M}+/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+export const ELENCO_PERCY = 'percy-jackson';
+export const ATALHOS_ELENCO = ['O que aconteceu?', 'Decreto', 'Roma', 'HÉRESIS', 'Minha carta', 'Conselho', 'Phýsis', 'Mais'];
+export const ATALHOS_PERCY = ['Oi', 'Quem sou eu?', 'Qual é minha missão?', 'HÉRESIS', 'Fofoca', 'Mais', 'Conselho'];
+export const atalhosDe = (c) => (c && c.chave === ELENCO_PERCY ? ATALHOS_PERCY : ATALHOS_ELENCO);
+
+/** Filtra contatos por texto, categoria, acampamento e panteão. Vazio = sem filtro. */
+export function filtrarContatos(lista, { busca = '', categoria = '', acampamento = '', panteao = '' } = {}) {
+  const termos = normalizarBusca(busca).split(' ').filter(Boolean);
+  return lista.filter((c) => (!categoria || c.categoria === categoria)
+    && (!acampamento || c.acampamento === acampamento)
+    && (!panteao || c.panteao === panteao)
+    && termos.every((t) => ` ${c.busca || normalizarBusca(c.nome)} `.includes(t)));
+}
 
 export const totalComentarios = (p) => (p.comentarios && p.comentarios[0] ? p.comentarios[0].count : 0);
 export const reacaoDe = (p, id) => ((p.reacoes || []).find((r) => r.personagem_id === id) || {}).emoji || null;
@@ -327,16 +373,59 @@ export function criarRepos(sb) {
     async excluir(id) { await sb.delete('personagens', [['id', `eq.${id}`]]); },
   };
 
+  let temRede = true;
+  async function comRede(fn) {
+    if (!temRede) return fn(false);
+    try { return await fn(true); } catch (e) {
+      if (!semRede(e)) throw e;
+      temRede = false;
+      return fn(false);
+    }
+  }
+
   const posts = {
-    async feed({ antesDe = null, personagemId = null, limite = 30 } = {}) {
-      const p = [['select', SELECAO_POST], ['order', 'criado_em.desc'], ['limit', String(limite)]];
-      if (antesDe) p.push(['criado_em', `lt.${antesDe}`]);
-      if (personagemId) p.push(['personagem_id', `eq.${personagemId}`]);
-      return sb.get('posts', p);
+    /**
+     * Posts e RTs, do mais novo para o mais antigo. antesDe é o momento do último item.
+     * personagemId: só os de um personagem. deQuem: só os de quem está na lista (aba Seguindo).
+     */
+    async feed({ antesDe = null, personagemId = null, limite = 30, deQuem = null } = {}) {
+      if (deQuem && !deQuem.length) return [];
+      const filtro = personagemId ? ['personagem_id', `eq.${personagemId}`]
+        : deQuem ? ['personagem_id', `in.(${deQuem.slice(0, 300).join(',')})`] : null;
+      return comRede(async (rede) => {
+        const p = [['select', rede ? SELECAO_POST_REDE : SELECAO_POST], ['order', 'criado_em.desc'], ['limit', String(limite)]];
+        if (antesDe) p.push(['criado_em', `lt.${antesDe}`]);
+        if (filtro) p.push(filtro);
+        const lista = await sb.get('posts', p);
+        if (!rede) return lista;
+        const r = [
+          ['select', `personagem_id,criado_em,quem:personagens!reposts_personagem_fk(${RESUMO}),post:posts!reposts_post_fk(${SELECAO_POST_REDE})`],
+          ['order', 'criado_em.desc'], ['limit', String(limite)],
+        ];
+        if (antesDe) r.push(['criado_em', `lt.${antesDe}`]);
+        if (filtro) r.push(filtro);
+        const rts = (await sb.get('reposts', r)).filter((x) => x.post)
+          .map((x) => ({ ...x.post, rtPor: x.quem || { id: x.personagem_id, nome: 'Campista' }, rtEm: x.criado_em }));
+        return juntarFeed(lista, rts, limite);
+      });
     },
     async porId(id) {
-      const l = await sb.get('posts', [['select', SELECAO_POST], ['id', `eq.${id}`]]);
-      return l[0] || null;
+      return comRede(async (rede) => {
+        const l = await sb.get('posts', [['select', rede ? SELECAO_POST_REDE : SELECAO_POST], ['id', `eq.${id}`]]);
+        return l[0] || null;
+      });
+    },
+    /** Dá RT como personagemId; se já tinha dado, desfaz. Devolve se ficou com RT. */
+    async alternarRt(postId, personagemId, tinha) {
+      if (tinha) {
+        await sb.delete('reposts', [['post_id', `eq.${postId}`], ['personagem_id', `eq.${personagemId}`]]);
+        return false;
+      }
+      await sb._comAuth((s) => [sb.urlTabela('reposts', [['on_conflict', 'post_id,personagem_id']]), {
+        method: 'POST', headers: { ...sb._cabecalhos(s, true), Prefer: 'return=minimal,resolution=ignore-duplicates' },
+        body: JSON.stringify({ post_id: postId, personagem_id: personagemId }),
+      }]);
+      return true;
     },
     async publicar(personagemId, texto, imagemUrl, videoUrl) {
       const corpo = { personagem_id: personagemId, texto: texto.trim() };
@@ -435,8 +524,55 @@ export function criarRepos(sb) {
     async novidades(desde) { return (await sb.rpc('minhas_novidades', { p_desde: desde })) || []; },
   };
 
-  return { personagens, posts, mensagens, midia, figurinhas, sistema };
+  const rede = {
+    async seguindo(personagem) {
+      return (await sb.get('seguidores', [['select', 'seguido'], ['seguidor', `eq.${personagem}`], ['limit', '1000']])).map((x) => x.seguido);
+    },
+    async segue(eu, outro) {
+      return (await sb.get('seguidores', [['select', 'seguido'], ['seguidor', `eq.${eu}`], ['seguido', `eq.${outro}`]])).length > 0;
+    },
+    async seguir(eu, outro) {
+      await sb._comAuth((s) => [sb.urlTabela('seguidores', [['on_conflict', 'seguidor,seguido']]), {
+        method: 'POST', headers: { ...sb._cabecalhos(s, true), Prefer: 'return=minimal,resolution=ignore-duplicates' },
+        body: JSON.stringify({ seguidor: eu, seguido: outro }),
+      }]);
+    },
+    async deixarDeSeguir(eu, outro) {
+      await sb.delete('seguidores', [['seguidor', `eq.${eu}`], ['seguido', `eq.${outro}`]]);
+    },
+    async contagem(personagem) {
+      const l = (await sb.rpc('contagem_rede', { p_personagem: personagem })) || [];
+      return l[0] || { seguidores: 0, seguindo: 0, rts: 0 };
+    },
+  };
+
+  // 1.13: deuses e elenco. Tudo decidido no servidor; aqui só chama as funções.
+  const elenco = {
+    async contatos(personagem) { return (await sb.rpc('elenco_contatos', { p_personagem: personagem })) || []; },
+    async conversa(personagem, contato, limite = 200) {
+      return (await sb.rpc('elenco_conversa', { p_personagem: personagem, p_contato: contato, p_limite: limite })) || [];
+    },
+    async enviar(personagem, contato, texto, cliente = uuid()) {
+      return (await sb.rpc('elenco_enviar', { p_personagem: personagem, p_contato: contato, p_texto: texto, p_cliente: cliente })) || [];
+    },
+    async meuContato(personagem) {
+      const l = (await sb.rpc('elenco_meu_contato', { p_personagem: personagem })) || [];
+      return l[0] || null;
+    },
+    async autorizar(personagem, sim) { await sb.rpc('elenco_autorizar', { p_personagem: personagem, p_sim: sim }); },
+    async conversasTitular(personagem) { return (await sb.rpc('elenco_conversas_titular', { p_personagem: personagem })) || []; },
+    async conversaTitular(personagem, conversa) {
+      return (await sb.rpc('elenco_conversa_titular', { p_personagem: personagem, p_conversa: conversa })) || [];
+    },
+    async assumir(personagem, conversa, texto) {
+      await sb.rpc('elenco_assumir', { p_personagem: personagem, p_conversa: conversa, p_texto: texto });
+    },
+  };
+
+  return { personagens, posts, mensagens, midia, figurinhas, sistema, rede, elenco };
 }
+
+export { uuid };
 
 // ====================================================================== Chat (dados, respostas, marcações)
 

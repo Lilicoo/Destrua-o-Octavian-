@@ -1,12 +1,12 @@
 // Conversa (mensagem de Íris): texto, foto, áudio, figurinhas, dados, resposta, copiar e risquinhos de lida.
 
-import { mensagemAmigavel, Dados, Resposta } from './api.js?v=3';
+import { mensagemAmigavel, Dados, Resposta } from './api.js?v=4';
 import {
   h, limpar, icone, botaoIcone, avatar, carregando, aviso, horaSo, diaDe, duracaoCurta, verImagem,
   avisoRapido, crescer, escolherArquivo, prepararImagem, recorteQuadrado, aoSegurar, copiarTexto, menuAcoes,
   confirmar, dialogo, CORES,
-} from './ui.js?v=3';
-import { tocar, tremer, textoRico, rascunho, guardarRascunho } from './efeitos.js?v=3';
+} from './ui.js?v=4';
+import { tocar, tremer, textoRico, rascunho, guardarRascunho } from './efeitos.js?v=4';
 
 const MAX_SEGUNDOS = 300;
 
