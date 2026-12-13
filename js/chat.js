@@ -1,18 +1,23 @@
 // Conversa (mensagem de Íris): texto, foto, áudio, figurinhas, dados, resposta, copiar e risquinhos de lida.
 
-import { mensagemAmigavel, Dados, Resposta, ehRaio } from './api.js?v=6';
+import { mensagemAmigavel, Dados, Resposta, ehRaio } from './api.js?v=7';
 import {
   h, limpar, icone, botaoIcone, avatar, carregando, aviso, horaSo, diaDe, duracaoCurta, verImagem,
   avisoRapido, crescer, escolherArquivo, prepararImagem, recorteQuadrado, aoSegurar, copiarTexto, menuAcoes,
   confirmar, dialogo, CORES,
-} from './ui.js?v=6';
-import { tocar, tremer, textoRico, rascunho, guardarRascunho, trovao } from './efeitos.js?v=6';
+} from './ui.js?v=7';
+import { tocar, tremer, textoRico, rascunho, guardarRascunho, trovao } from './efeitos.js?v=7';
+import {
+  ehIris, vestirConversa, efeitoIris, moedaComSaldo, CUSTO_IRIS, textoDracmas, erroImersao, tocar as tocarImersao,
+} from './imersao.js?v=7';
 
 const MAX_SEGUNDOS = 300;
 
 export function telaChat(app, ctx, outroId) {
-  const { repos, estado } = ctx;
+  const { repos, estado, imersao } = ctx;
   const ativo = estado.ativo;
+  let tema = null; // 1.16: chalé de quem está do outro lado
+  let saldo = null;
   let outro = null;
   let mensagens = null;
   let enviando = false;
@@ -51,7 +56,18 @@ export function telaChat(app, ctx, outroId) {
   const barra = h('div', { class: 'barra-envio chat' });
   const progresso = h('div', { class: 'progresso', hidden: true });
   const rodape = h('div', { class: 'rodape-chat' }, areaPainel, areaResposta, barra, progresso);
-  limpar(app, h('div', { class: 'tela' }, topo, areaRol, rodape));
+  // 1.16: saldo de dracmas no topo.
+  const saldoEl = h('div', { class: 'saldo-topo', hidden: true });
+  topo.append(saldoEl);
+  async function carregarSaldo() {
+    try { saldo = await imersao.saldo(ativo.id); } catch (_) { saldo = null; }
+    if (!ctx.viva) return;
+    saldoEl.hidden = saldo == null;
+    if (saldo != null) limpar(saldoEl, moedaComSaldo(saldo));
+    desenharBarra();
+  }
+  const telaEl = h('div', { class: 'tela' }, topo, areaRol, rodape);
+  limpar(app, telaEl);
   limpar(lista, carregando());
 
   const texto = h('textarea', { rows: 1, maxlength: 2000, placeholder: 'Mensagem de Íris...', class: 'cheio' });
@@ -169,8 +185,9 @@ export function telaChat(app, ctx, outroId) {
       const c = Resposta.ler(m.texto);
       const corpo = c ? c.corpo : (m.texto || '');
       const rolagem = m.tipo === 'texto' ? Dados.interpretar(corpo) : null;
-      const caixa = h('div', { class: `balao${ehRaio(m) ? ' raio' : ''}` },
+      const caixa = h('div', { class: `balao${ehRaio(m) ? ' raio' : ''}${ehIris(m) ? ' iris' : ''}` },
         ehRaio(m) ? h('div', { class: 'rotulo-raio', texto: '⚡ Raio' }) : null,
+        ehIris(m) ? h('div', { class: 'rotulo-iris', texto: '🌈 Mensagem de Íris' }) : null,
         c ? citacao(c, minha) : null,
         m.tipo === 'foto' && m.midia_url ? h('img', {
           class: 'foto-msg', src: m.midia_url, alt: 'Foto', loading: 'lazy',
@@ -236,6 +253,7 @@ export function telaChat(app, ctx, outroId) {
     const vazio = !mensagens.length;
     reais.forEach((m) => novasAqui.add(m.id));
     const chegou = reais.filter((m) => m.de !== ativo.id);
+    if (chegou.some(ehIris)) efeitoIris(); // 1.16
     if (chegou.some(raioQueCai)) trovao();
     else if (chegou.some((m) => !(m.tipo === 'texto' && Dados.interpretar((Resposta.ler(m.texto) || {}).corpo || m.texto || '')))) { tocar('chegada'); tremer(); }
     mensagens = mensagens.concat(reais).sort((a, b) => (a.criado_em < b.criado_em ? -1 : 1));
@@ -287,6 +305,35 @@ export function telaChat(app, ctx, outroId) {
     } catch (e) {
       tocar('erro');
       avisoRapido(mensagemAmigavel(e));
+    }
+    enviando = false;
+    if (ctx.viva) desenharBarra();
+  }
+
+  /** 1.16: Mensagem de Íris paga com dracmas (o mestre não paga). */
+  function perguntarIris() {
+    const t = texto.value.trim();
+    if (!t || enviando) return;
+    const preco = estado.mestre ? 'O mestre não paga.' : `Custa ${textoDracmas(CUSTO_IRIS)}${saldo != null ? `, e você tem ${textoDracmas(saldo)}` : ''}.`;
+    confirmar('Enviar como Mensagem de Íris?', `Ela chega envolta em névoa e arco-íris. ${preco}`, 'Enviar', mandarIris, false);
+  }
+
+  async function mandarIris() {
+    const t = texto.value.trim();
+    if (!t || enviando) return;
+    enviando = true; desenharBarra();
+    try {
+      await imersao.iris(ativo.id, outroId, t);
+      texto.value = ''; ajustarTexto(); guardarRascunho(chaveRascunho, '');
+      if (mensagens == null) mensagens = [];
+      const ultima = mensagens.length ? mensagens[mensagens.length - 1].criado_em : '1970-01-01T00:00:00Z';
+      juntar(await repos.mensagens.novas(ativo.id, outroId, ultima));
+      efeitoIris();
+      if (!estado.mestre) setTimeout(() => tocarImersao('moeda'), 500);
+      carregarSaldo();
+    } catch (e) {
+      tocar('erro');
+      avisoRapido(erroImersao(e));
     }
     enviando = false;
     if (ctx.viva) desenharBarra();
@@ -465,7 +512,8 @@ export function telaChat(app, ctx, outroId) {
   const btnEnviar = h('button', { type: 'button', class: 'botao-enviar pronto', 'aria-label': 'Enviar', onpointerdown: (e) => e.preventDefault(), onclick: enviarTexto }, icone('enviar'));
   const btnMic = h('button', { type: 'button', class: 'botao-enviar microfone', 'aria-label': 'Gravar áudio', onclick: comecarGravacao }, '🎤');
   const btnRaio = h('button', { type: 'button', class: 'botao-raio', 'aria-label': 'Lançar raio', hidden: true, onclick: lancarRaio }, '⚡');
-  const linhaNormal = h('div', { class: 'linha-envio' }, btnFig, btnRaio, btnFoto, btnDado, texto, btnEnviar, btnMic);
+  const btnIris = h('button', { type: 'button', class: 'botao-iris', 'aria-label': 'Mensagem de Íris', title: 'Mensagem de Íris', hidden: true, onclick: perguntarIris }, '🌈');
+  const linhaNormal = h('div', { class: 'linha-envio' }, btnFig, btnRaio, btnFoto, btnDado, texto, btnIris, btnEnviar, btnMic);
   const textoGravando = h('span', {});
   const linhaGravando = h('div', { class: 'linha-envio', hidden: true },
     h('button', { type: 'button', class: 'botao perigo', texto: 'Cancelar', onclick: () => terminarGravacao(false) }),
@@ -490,7 +538,8 @@ export function telaChat(app, ctx, outroId) {
     btnEnviar.hidden = !temTexto;
     btnMic.hidden = temTexto;
     btnRaio.hidden = !souDivindade();
-    [btnFoto, btnDado, btnEnviar, btnMic, btnRaio].forEach((b) => { b.disabled = enviando; });
+    btnIris.hidden = !(temTexto && outroId !== ativo.id && imersao.disponivel && (saldo != null || estado.mestre));
+    [btnFoto, btnDado, btnEnviar, btnMic, btnRaio, btnIris].forEach((b) => { b.disabled = enviando; });
     desenharResposta();
   }
 
@@ -505,7 +554,7 @@ export function telaChat(app, ctx, outroId) {
           h('div', { class: 'nomes' },
             h('div', { class: 'nome-com-selo' }, h('div', { class: 'nome cortar', texto: outro.nome }),
               divino ? h('span', { class: 'selo-divindade', texto: '⚡ Divindade' }) : null),
-            h('div', { class: 'suave pequeno cortar', texto: `como ${ativo.nome}` })));
+            h('div', { class: 'suave pequeno cortar', texto: `${(tema = vestirConversa(ctx, telaEl, outro)).nome} · como ${ativo.nome}`, style: { color: 'var(--cor-chale-clara)' } })));
       }
       mensagens = await repos.mensagens.historico(ativo.id, outroId);
       if (!ctx.viva) return;
@@ -515,6 +564,8 @@ export function telaChat(app, ctx, outroId) {
       desenharBarra();
       // Raio que chegou com a conversa fechada: cai ao abrir.
       if (mensagens.some((m) => raioQueCai(m) && !m.lida)) setTimeout(() => { if (ctx.viva) trovao(); }, 300);
+      // 1.16: Mensagem de Íris que chegou com a conversa fechada aparece em névoa ao abrir.
+      if (mensagens.some((m) => ehIris(m) && m.para === ativo.id && !m.lida)) setTimeout(() => { if (ctx.viva) efeitoIris(); }, 400);
       const marca = lista.querySelector('.separador-novas');
       if (marca) requestAnimationFrame(() => { rol.scrollTop = Math.max(0, rol.scrollTop + marca.getBoundingClientRect().top - rol.getBoundingClientRect().top - 60); mostrarDescer(); });
       else descer();
@@ -551,4 +602,5 @@ export function telaChat(app, ctx, outroId) {
 
   desenharBarra();
   carregar();
+  carregarSaldo();
 }

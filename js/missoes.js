@@ -5,11 +5,12 @@
 
 import {
   mensagemAmigavel, temaMissao, iconeMissao, EXIGE_MISSAO, estrelas, quemCurtiu, numeroCurto, progressoNivel, fraseNovidade,
-} from './api.js?v=6';
+} from './api.js?v=7';
 import {
   h, limpar, avatar, carregando, aviso, dialogo, confirmar, tempoRelativo,
-} from './ui.js?v=6';
-import { tocar, tremer } from './efeitos.js?v=6';
+} from './ui.js?v=7';
+import { tocar, tremer } from './efeitos.js?v=7';
+import { premioMissao, textoDracmas, tocar as tocarImersao } from './imersao.js?v=7';
 
 const ABAS = [
   ['disponiveis', 'Disponíveis'],
@@ -111,7 +112,7 @@ export function abaMissoes(ctx, area) {
               const e = await repos.missoes.entregar(ativo.id, m.id);
               tocar(e && e.subiu ? 'critico' : 'pop');
               ctx.estado.versaoFeed += 1;
-              celebrar(e, m.titulo);
+              celebrar(e, m.titulo, null, m.dificuldade);
             }),
           }),
           h('button', {
@@ -191,7 +192,7 @@ function cartaoMissao(m, compacto, rodape) {
       h('div', { class: 'emoji-missao', texto: iconeMissao(m) }),
       h('div', { class: 'nomes' },
         h('div', { class: 'nome', texto: m.titulo }),
-        h('div', { class: 'suave pequeno', texto: `${rotulo} · ${estrelas(m.dificuldade)}${m.prazo ? ' · ⚡ por tempo limitado' : ''}` }))),
+        h('div', { class: 'suave pequeno', texto: `${rotulo} · ${estrelas(m.dificuldade)} · +${textoDracmas(premioMissao(m.dificuldade))}${m.prazo ? ' · ⚡ por tempo limitado' : ''}` }))),
     compacto ? null : [
       m.descricao ? h('div', { class: 'corpo', texto: m.descricao }) : null,
       m.dica ? h('div', { class: 'suave pequeno', style: { marginTop: '6px' }, texto: `💡 ${m.dica}` }) : null,
@@ -212,8 +213,9 @@ export function cartaoMissaoNoPost(m) {
 }
 
 /** Festa depois de entregar uma missão. */
-export function celebrar(e, titulo, aoFechar) {
+export function celebrar(e, titulo, aoFechar, dificuldade = null) {
   if (!e) return;
+  if (dificuldade != null) setTimeout(() => tocarImersao('moeda'), 600);
   dialogo({
     conteudo: h('div', { class: 'celebracao' },
       h('div', { class: 'grande', texto: e.subiu ? '🏆' : '🎉' }),
@@ -221,6 +223,7 @@ export function celebrar(e, titulo, aoFechar) {
       titulo ? h('div', { class: 'suave', texto: titulo }) : null,
       h('div', { class: 'premio', texto: `+${numeroCurto(e.fas)} fãs` }),
       h('div', { texto: `❤ ${numeroCurto(e.curtidas)} curtidas da torcida` }),
+      dificuldade != null ? h('div', { class: 'premio-dracmas' }, h('img', { src: 'img/dracma.webp', alt: '' }), `+${textoDracmas(premioMissao(dificuldade))}`) : null,
       h('div', { class: 'suave pequeno', style: { marginTop: '8px' }, texto: 'Os fãs e as curtidas chegam aos poucos nas próximas horas. Deuses e personagens do elenco vão curtir e comentar.' }),
       e.subiu ? h('div', { class: 'info', style: { marginTop: '10px', fontWeight: '600' }, texto: `Você subiu para o nível ${e.nivel}: ${e.titulo}!` }) : null),
     acoes: [{ texto: 'Oba!', classe: 'texto' }],

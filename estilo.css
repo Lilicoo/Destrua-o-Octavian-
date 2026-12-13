@@ -742,3 +742,155 @@ body {
 }
 @keyframes some-raio { 0%, 45% { opacity: 1; } 60%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .eletrico, .balao.raio { animation: none; box-shadow: 0 0 0 2px var(--raio); } }
+
+/* ================================================================ 1.16: o acampamento ganha vida */
+
+/* Céu no horário de Brasília (fotos pintadas, sem desenho vetorial) */
+.ceu-acampamento { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; background: var(--noite); }
+.ceu-acampamento .ceu-foto { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 4s ease; }
+.ceu-acampamento .ceu-foto.visivel { opacity: 1; }
+.ceu-acampamento .ceu-veu { position: absolute; inset: 0; background: rgba(11, 16, 38, .55); transition: background 4s ease; }
+body[data-periodo="dia"] .ceu-veu { background: rgba(11, 16, 38, .70); }
+body[data-periodo="amanhecer"] .ceu-veu, body[data-periodo="entardecer"] .ceu-veu { background: rgba(11, 16, 38, .62); }
+body[data-periodo="noite"] .ceu-veu { background: rgba(11, 16, 38, .40); }
+.fogueira { position: absolute; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 70px); width: 96px; height: 120px; opacity: .55; }
+.fogueira .chama { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; object-fit: contain; }
+.fogueira .brilho-fogo { position: absolute; left: -60%; right: -60%; bottom: -30%; height: 120%; background: radial-gradient(ellipse at 50% 80%, rgba(255, 140, 40, .45), rgba(255, 90, 20, .12) 45%, transparent 70%); animation: brilhoFogo 1.6s ease-in-out infinite alternate; }
+@keyframes brilhoFogo { from { opacity: .7; } to { opacity: 1; } }
+
+/* Clima por lugar */
+.camada-clima { position: absolute; inset: 0; pointer-events: none; background-size: 420px auto; background-repeat: repeat; z-index: 0; }
+.camada-clima.camada_chuva { animation: descerClima .6s linear infinite; opacity: .55; }
+.camada-clima.camada_neve { animation: descerClima 9s linear infinite; opacity: .8; }
+.camada-clima.camada_neblina { background-size: cover; opacity: .55; }
+@keyframes descerClima { from { background-position: 0 0; } to { background-position: -40px 420px; } }
+.clarao-raio { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; mix-blend-mode: screen; }
+.clarao-raio.piscando { animation: claraoRaio 1.1s ease-out; }
+@keyframes claraoRaio { 0% { opacity: 0; } 6% { opacity: .9; } 12% { opacity: .2; } 18% { opacity: .75; } 100% { opacity: 0; } }
+
+/* Aviso do Quíron */
+.pergaminho {
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 64px); transform: translateX(-50%); z-index: 60;
+  width: min(92vw, 440px); padding: 22px 26px 16px; color: #3A2A14; cursor: pointer;
+  background: url(img/pergaminho.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .55));
+  animation: descerPergaminho .7s cubic-bezier(.2, 1.2, .4, 1) both;
+}
+.pergaminho .texto-quiron { font-family: var(--serifa); font-size: 17px; line-height: 1.4; }
+.pergaminho .assinatura { text-align: right; font-family: var(--serifa); font-style: italic; margin-top: 8px; opacity: .8; }
+.pergaminho.saindo { animation: subirPergaminho .4s ease-in both; }
+@keyframes descerPergaminho { from { opacity: 0; transform: translate(-50%, -40px); } }
+@keyframes subirPergaminho { to { opacity: 0; transform: translate(-50%, -40px); } }
+
+/* Eventos do mestre */
+.tela-evento { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; animation: surgir .5s ease both; }
+.tela-evento .foto-evento { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.tela-evento .veu-evento { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, .25), rgba(0, 0, 0, .78)); }
+.tela-evento .miolo-evento { position: relative; padding: 24px; max-width: 460px; color: #fff; }
+.tela-evento .icone-evento { font-size: 54px; }
+.tela-evento .rotulo-evento { letter-spacing: .2em; font-size: 13px; color: var(--ouro); margin-top: 6px; }
+.tela-evento h2 { font-family: var(--serifa); font-size: 30px; margin: 10px 0; text-shadow: 0 3px 10px rgba(0, 0, 0, .7); }
+.tela-evento p { opacity: .92; white-space: pre-wrap; }
+.tela-evento .contagem { font-family: var(--serifa); font-size: 46px; font-variant-numeric: tabular-nums; color: var(--ouro); margin-top: 16px; text-shadow: 0 0 18px rgba(232, 184, 74, .5); }
+.tela-evento .botao { margin-top: 22px; }
+.faixa-evento {
+  position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 60px); z-index: 55;
+  display: flex; align-items: center; gap: 8px; max-width: 90vw; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(232, 184, 74, .6);
+  background: rgba(60, 14, 14, .9); color: #fff; font: inherit; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+}
+.faixa-evento b { color: var(--ouro); font-variant-numeric: tabular-nums; }
+.clarao-evento { position: fixed; inset: 0; z-index: 80; background: #fff; pointer-events: none; animation: claraoEvento .9s ease-out both; }
+.clarao-evento.fraco { animation-name: claraoEventoFraco; }
+@keyframes claraoEvento { from { opacity: .7; } to { opacity: 0; } }
+@keyframes claraoEventoFraco { from { opacity: .25; } to { opacity: 0; } }
+#app.tremendo { animation: tremerTela .65s cubic-bezier(.36, .07, .19, .97) both; }
+@keyframes tremerTela {
+  10%, 90% { transform: translateX(-3px); } 20%, 80% { transform: translateX(6px); }
+  30%, 50%, 70% { transform: translateX(-12px); } 40%, 60% { transform: translateX(12px); }
+}
+
+/* Mensagem de Íris */
+.efeito-iris { position: fixed; inset: 0; z-index: 75; pointer-events: none; }
+.efeito-iris .nevoa { position: absolute; inset: -10%; background-size: cover; opacity: 0; animation: nevoaIris 4s ease both; }
+.efeito-iris .arco { position: absolute; left: 0; right: 0; top: 8%; height: 60%; background-size: contain; background-repeat: no-repeat; background-position: center; opacity: 0; animation: arcoIris 4s ease both; }
+.efeito-iris.reduzidos .nevoa { animation-duration: 2.5s; }
+.efeito-iris.reduzidos .arco { animation-name: arcoIrisFraco; }
+.efeito-iris.desligados { display: none; }
+@keyframes nevoaIris { 0% { opacity: 0; transform: translateY(8%); } 30% { opacity: .85; } 100% { opacity: 0; transform: translateY(-6%); } }
+@keyframes arcoIris { 0% { opacity: 0; transform: scale(.85); } 35% { opacity: .95; transform: scale(1); } 100% { opacity: 0; } }
+@keyframes arcoIrisFraco { 0% { opacity: 0; } 40% { opacity: .55; } 100% { opacity: 0; } }
+.balao.iris {
+  background: #3B2F63 !important; border: 2px solid transparent;
+  background-image: linear-gradient(#3B2F63, #3B2F63), linear-gradient(90deg, #FF5A5A, #FFB347, #FFE45A, #5AE08A, #5AC8FF, #8A7CFF, #D07CFF) !important;
+  background-origin: border-box; background-clip: padding-box, border-box;
+}
+.rotulo-iris { font-size: 12px; font-weight: 600; margin-bottom: 4px; background: linear-gradient(90deg, #FFB347, #FFE45A, #5AE08A, #5AC8FF, #D07CFF); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.botao-iris { font-size: 22px; background: none; border: 0; padding: 6px; cursor: pointer; }
+.botao-iris:disabled { opacity: .4; }
+
+/* Dracmas */
+.saldo-dracmas { display: inline-flex; align-items: center; gap: 5px; }
+.saldo-dracmas img { width: 22px; height: 22px; }
+.saldo-dracmas b { color: var(--ouro); font-variant-numeric: tabular-nums; }
+.saldo-topo { flex: none; padding: 4px 10px; margin-right: 6px; border-radius: 999px; background: rgba(0, 0, 0, .3); }
+.dracmas-perfil { margin-top: 10px; width: 100%; max-width: 360px; }
+.pilula-dracmas { display: inline-flex; align-items: center; gap: 4px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(232, 184, 74, .45); background: rgba(232, 184, 74, .1); color: var(--texto); font: inherit; cursor: pointer; }
+.extrato { margin-top: 8px; text-align: left; }
+.linha-item { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--borda); }
+.premio-dracmas { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; color: var(--ouro); font-weight: 600; }
+.premio-dracmas img { width: 24px; height: 24px; }
+
+/* Conversa com a cara do chalé */
+.conversa-chale { position: relative; }
+.conversa-chale > .fundo-chale { position: absolute; inset: 0; z-index: 0; background-size: cover; background-position: center; opacity: .55; pointer-events: none; }
+.conversa-chale > .fundo-chale::after { content: ''; position: absolute; inset: 0; background: rgba(11, 16, 38, .45); }
+.conversa-chale > *:not(.fundo-chale) { position: relative; z-index: 1; }
+.conversa-chale .barra-topo.alta { background: rgba(20, 27, 58, .82); border-bottom: 2px solid var(--cor-chale); }
+.perfil-topo .capa-chale { position: absolute; left: 0; right: 0; top: 0; height: 170px; background-size: cover; background-position: center; opacity: .85; -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+.perfil-topo .faixa { position: relative; }
+.perfil-topo .miolo { position: relative; }
+
+/* Mapa */
+.grupo-topo { display: flex; align-items: center; gap: 2px; flex: none; }
+.mapa-topo { font-size: 22px; }
+.mapa { position: relative; width: 100%; aspect-ratio: 1080 / 1600; max-width: 560px; margin: 0 auto; }
+.mapa .foto-mapa { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.marcador {
+  position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px; max-width: 46%;
+  padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(232, 184, 74, .7); background: rgba(11, 16, 38, .82); color: var(--texto);
+  font: inherit; font-size: 13px; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, .5);
+}
+.marcador b { background: var(--ouro); color: var(--noite); border-radius: 999px; padding: 0 6px; font-size: 11px; }
+.linha-lugar { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; background: none; border: 0; border-bottom: 1px solid var(--borda); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.linha-lugar .icone-clima { font-size: 24px; }
+.cheio { flex: 1; min-width: 0; }
+.tela-lugar { position: relative; }
+.tela-lugar > .fundo-lugar { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.tela-lugar > *:not(.fundo-lugar) { position: relative; z-index: 1; }
+.tela-lugar > .barra-topo { z-index: 3; }
+.vista-lugar { position: relative; }
+.vista-lugar .recorte { height: 190px; background-size: 260% auto; background-repeat: no-repeat; -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+.descricao-lugar { padding: 4px 16px 8px; font-family: var(--serifa); font-style: italic; opacity: .9; }
+.presentes { display: flex; align-items: center; gap: 10px; overflow-x: auto; padding: 6px 16px 10px; }
+.presente { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; color: var(--texto); font: inherit; font-size: 11px; cursor: pointer; }
+.linha-msg-lugar { display: flex; gap: 8px; padding: 6px 12px; align-items: flex-start; }
+.msg-lugar { background: rgba(20, 27, 58, .85); border-radius: 14px; padding: 8px 12px; max-width: 80%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg-lugar.minha { background: rgba(138, 106, 31, .55); }
+.painel-acampamento { padding-bottom: 40px; }
+.secao-painel { margin: 12px; padding: 12px; border-radius: 16px; background: rgba(20, 27, 58, .85); }
+.secao-painel h3 { font-family: var(--serifa); margin: 0 0 10px; }
+.secao-painel .chips { padding-left: 0; padding-right: 0; flex-wrap: wrap; }
+.secao-painel .botao.largo { width: 100%; margin-top: 10px; }
+.linha-campos { display: flex; gap: 10px; }
+.linha-campos > * { flex: 1; }
+.recado { margin: 12px 12px 0; padding: 10px 14px; border-radius: 12px; background: rgba(63, 184, 175, .18); }
+
+/* Efeitos de tela reduzidos ou desligados */
+body[data-efeitos="desligados"] .fogueira .brilho-fogo,
+body[data-efeitos="desligados"] .camada-clima,
+body[data-efeitos="desligados"] .pergaminho { animation: none; }
+body[data-efeitos="reduzidos"] .camada-clima.camada_chuva { animation-duration: 2.4s; }
+@media (prefers-reduced-motion: reduce) {
+  .fogueira .brilho-fogo, .camada-clima, .pergaminho, .tela-evento { animation: none; }
+}
+.botao.perigo.largo { background: var(--heresis); color: #fff; }
+.heresis-texto { color: var(--heresis); }

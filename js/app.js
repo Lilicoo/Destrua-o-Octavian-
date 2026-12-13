@@ -5,24 +5,28 @@ import {
   Supabase, criarRepos, mensagemAmigavel, ConfirmeEmail, SessaoExpirada,
   LADOS, DEUSES, totalComentarios, reacaoDe, resumoReacoes, Marcacoes, normalizarTipo, LIMITE_BYTES,
   totalRts, rtDe, chaveLista, momento, problemaNoPost, tituloDivindade,
-} from './api.js?v=6';
+} from './api.js?v=7';
 import {
   h, limpar, icone, botaoIcone, avatar, seloLado, descricaoProgenitor, carregando, aviso, tempoRelativo,
   dialogo, confirmar, verImagem, avisoRapido, campo, crescer, escolherArquivo, prepararImagem,
   recorteQuadrado, corDoLado, comAlfa, CORES, aoSegurar, menuAcoes, copiarTexto,
-} from './ui.js?v=6';
-import { telaChat } from './chat.js?v=6';
-import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=6';
-import { iniciarCronos } from './cronos.js?v=6';
+} from './ui.js?v=7';
+import { telaChat } from './chat.js?v=7';
+import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=7';
+import { iniciarCronos } from './cronos.js?v=7';
+import {
+  criarImersao, ceuDoAcampamento, iniciarImersao, telaMapa, telaLugar, telaPainelAcampamento,
+  temaChale, dracmasNoPerfil, painelImersao,
+} from './imersao.js?v=7';
 import {
   abaMissoes, cartaoMissaoNoPost, celebrar, seloMissao, linhaTorcida, comentarioTorcida, fasNoPerfil,
-} from './missoes.js?v=6';
+} from './missoes.js?v=7';
 import {
   tocar, tremer, ceuEstrelado, textoRico, aoTocarDuas, coracaoPulando, compartilhar, esqueletoFeed,
   interruptor, Preferencias, trovao,
-} from './efeitos.js?v=6';
+} from './efeitos.js?v=7';
 
-export const VERSAO = '1.15';
+export const VERSAO = '1.16';
 const SERVIDOR = 'https://fpkwybioawkvqxokygch.supabase.co';
 const CHAVE = 'sb_publishable_KeZAL9zM4pxfUW2yflmPDg_3gFvAEa4';
 const EMOJIS_REACAO = ['❤️', '😂', '😮', '😢', '😡', '🔥', '⚡', '👍'];
@@ -38,6 +42,7 @@ const guardaAtivo = guarda('iris.ativo');
 
 const sb = new Supabase({ url: SERVIDOR, chave: CHAVE, guarda: guardaSessao });
 const repos = criarRepos(sb);
+const imersao = criarImersao(sb); // 1.16
 
 export const estado = {
   ativo: guardaAtivo.carregar(),
@@ -112,7 +117,7 @@ function novoContexto() {
   const fim = [];
   let viva = true;
   const ctx = {
-    sb, repos, estado, ir, voltar, definirAtivo, campistas,
+    sb, repos, imersao, estado, ir, voltar, definirAtivo, campistas,
     get viva() { return viva; },
     aoSair(fn) { fim.push(fn); },
     repetir(ms, fn, imediato = false) {
@@ -131,7 +136,7 @@ function novoContexto() {
   return ctx;
 }
 
-const PRECISA_ATIVO = new Set(['feed', 'campistas', 'missoes', 'mensagens', 'eu', 'post', 'perfil', 'chat', 'elenco']);
+const PRECISA_ATIVO = new Set(['feed', 'campistas', 'missoes', 'mensagens', 'eu', 'post', 'perfil', 'chat', 'elenco', 'mapa', 'lugar', 'acampamento']);
 
 function mostrar() {
   if (telaAtual) telaAtual.encerrar();
@@ -161,6 +166,9 @@ function mostrar() {
     case 'perfil': return telaPerfil(ctx, r[1]);
     case 'chat': return telaChat(app, ctx, r[1]);
     case 'elenco': return r[1] ? telaElencoChat(app, ctx, r[1]) : telaElenco(app, ctx);
+    case 'mapa': return telaMapa(app, ctx);
+    case 'lugar': return r[1] ? telaLugar(app, ctx, r[1]) : ir('mapa', true);
+    case 'acampamento': return telaPainelAcampamento(app, ctx);
     default: return ir('feed', true);
   }
 }
@@ -760,8 +768,10 @@ function telaPrincipal(ctx, aba) {
   const titulo = aba === 'feed' ? 'Íris' : ABAS.find((a) => a[0] === aba)[1];
   const topo = barraTopo({
     titulo, ouro: aba === 'feed', centro: true,
-    direita: h('button', { type: 'button', class: 'botao-icone', 'aria-label': 'Trocar personagem', onclick: () => ir('escolher') },
-      avatar(ativo.foto_url, ativo.nome, ativo.lado, 34)),
+    direita: h('div', { class: 'grupo-topo' },
+      h('button', { type: 'button', class: 'botao-icone mapa-topo', 'aria-label': 'Mapa do acampamento', texto: '🗺️', onclick: () => { tocar('clique'); ir('mapa'); } }),
+      h('button', { type: 'button', class: 'botao-icone', 'aria-label': 'Trocar personagem', onclick: () => ir('escolher') },
+        avatar(ativo.foto_url, ativo.nome, ativo.lado, 34))),
   });
   const area = h('div', { class: 'area-com-fab' });
   raiz.append(topo, area, abas);
@@ -1014,6 +1024,7 @@ function perfilConteudo(ctx, area, id, abaEu) {
     desenharSilenciar();
     limpar(rol,
       h('div', { class: 'perfil-topo' },
+        h('div', { class: 'capa-chale', style: { backgroundImage: `url(img/${temaChale(p).fundo}.webp)` } }),
         h('div', { class: 'faixa', style: { background: `radial-gradient(ellipse at 50% 30%, ${comAlfa(cor, 0.6)}, ${comAlfa(cor, 0.15)} 55%, transparent 80%)` } }),
         h('div', { class: 'miolo' },
           h('div', { class: `avatar-entrando${deus ? ' eletrico' : ''}`, style: deus ? { borderRadius: '50%' } : null }, avatar(p.foto_url, p.nome, p.lado, 120)),
@@ -1024,6 +1035,7 @@ function perfilConteudo(ctx, area, id, abaEu) {
           deus && meu ? h('div', { class: 'pequeno', style: { marginTop: '6px', color: 'var(--raio)' }, texto: 'Você joga com uma divindade: lance raios nos posts e nas conversas.' }) : null,
           p.jogador && !deus ? h('div', { class: 'suave pequeno', style: { marginTop: '6px' }, texto: `Jogado por ${p.jogador}` }) : null,
           fas,
+          meu || estado.mestre ? dracmasNoPerfil(imersao, p.id) : null,
           p.bio ? h('div', { class: 'bio', texto: p.bio }) : null,
           contadores,
           h('div', { class: 'botoes' },
@@ -1043,7 +1055,8 @@ function perfilConteudo(ctx, area, id, abaEu) {
             h('div', { class: 'painel-efeitos' },
               h('div', { class: 'rotulo', texto: 'Efeitos' }),
               interruptor('Efeitos sonoros', Preferencias.som, (v) => { Preferencias.som = v; if (v) tocar('pop'); }),
-              navigator.vibrate ? interruptor('Vibração', Preferencias.vibracao, (v) => { Preferencias.vibracao = v; if (v) tremer(); }) : null),
+              navigator.vibrate ? interruptor('Vibração', Preferencias.vibracao, (v) => { Preferencias.vibracao = v; if (v) tremer(); }) : null,
+              painelImersao()),
             h('div', { class: 'suave pequeno', style: { marginTop: '14px' }, texto: `Íris ${VERSAO} · versão para iPhone e navegador` }),
           ] : null)),
       h('div', { class: 'rotulo', style: { padding: '24px 20px 4px' }, texto: 'POSTS' }),
@@ -1204,7 +1217,7 @@ function telaNovoPost(ctx, missaoId = null) {
       try {
         const e = await repos.missoes.entregar(ativo.id, missao.id, criado && criado.id ? criado.id : null);
         tocar(e && e.subiu ? 'critico' : 'pop');
-        celebrar(e, missao.titulo, () => voltar('feed'));
+        celebrar(e, missao.titulo, () => voltar('feed'), missao.dificuldade);
       } catch (e) {
         // O post já saiu. A missão pode ser entregue depois na aba Missões.
         missao = null; limpar(caixaMissao);
@@ -1456,7 +1469,7 @@ window.addEventListener('unhandledrejection', (e) => {
 });
 
 async function iniciar() {
-  ceuEstrelado();
+  ceuDoAcampamento(); // 1.16: céu no horário de Brasília
   acompanharTeclado();
   if (sb.sessao) {
     await conferirMestre();
@@ -1474,6 +1487,7 @@ async function iniciar() {
   setInterval(olharNovidades, 30_000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) olharNovidades(); });
   iniciarCronos({ sb, repos, estado });
+  iniciarImersao({ sb, imersao });
 }
 
 iniciar();

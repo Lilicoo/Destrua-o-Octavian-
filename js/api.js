@@ -37,6 +37,11 @@ export function mensagemAmigavel(e) {
       const i = m.indexOf('iris_missao:');
       return i >= 0 ? e.message.slice(i + 'iris_missao:'.length).trim() : 'Não deu certo.';
     }
+    for (const pref of ['iris_dracma', 'iris_evento', 'iris_lugar', 'iris_quiron']) { // 1.16
+      const i = m.indexOf(`${pref}:`);
+      if (i >= 0) return e.message.slice(i + pref.length + 1).trim();
+    }
+    if (m.includes('iris_mestre')) return 'Só o mestre pode fazer isso.';
     if (m.includes('iris_devagar')) return 'Calma! Muitas ações seguidas. Espere um minuto e tente de novo.';
     if (m.includes('seguidores_nao_a_si')) return 'Não dá para seguir a si mesmo.';
     if (c === '23505') return 'Isso já foi feito.';
