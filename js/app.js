@@ -1,28 +1,28 @@
 // Íris · New Gen — versão web (iPhone e qualquer navegador).
-// Mesmo servidor, mesmas contas e mesmas funções do app Android 1.14.
+// Mesmo servidor, mesmas contas e mesmas funções do app Android 1.15.
 
 import {
   Supabase, criarRepos, mensagemAmigavel, ConfirmeEmail, SessaoExpirada,
   LADOS, DEUSES, totalComentarios, reacaoDe, resumoReacoes, Marcacoes, normalizarTipo, LIMITE_BYTES,
-  totalRts, rtDe, chaveLista, momento, problemaNoPost,
-} from './api.js?v=5';
+  totalRts, rtDe, chaveLista, momento, problemaNoPost, tituloDivindade,
+} from './api.js?v=6';
 import {
   h, limpar, icone, botaoIcone, avatar, seloLado, descricaoProgenitor, carregando, aviso, tempoRelativo,
   dialogo, confirmar, verImagem, avisoRapido, campo, crescer, escolherArquivo, prepararImagem,
   recorteQuadrado, corDoLado, comAlfa, CORES, aoSegurar, menuAcoes, copiarTexto,
-} from './ui.js?v=5';
-import { telaChat } from './chat.js?v=5';
-import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=5';
-import { iniciarCronos } from './cronos.js?v=5';
+} from './ui.js?v=6';
+import { telaChat } from './chat.js?v=6';
+import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=6';
+import { iniciarCronos } from './cronos.js?v=6';
 import {
   abaMissoes, cartaoMissaoNoPost, celebrar, seloMissao, linhaTorcida, comentarioTorcida, fasNoPerfil,
-} from './missoes.js?v=5';
+} from './missoes.js?v=6';
 import {
   tocar, tremer, ceuEstrelado, textoRico, aoTocarDuas, coracaoPulando, compartilhar, esqueletoFeed,
-  interruptor, Preferencias,
-} from './efeitos.js?v=5';
+  interruptor, Preferencias, trovao,
+} from './efeitos.js?v=6';
 
-export const VERSAO = '1.14';
+export const VERSAO = '1.15';
 const SERVIDOR = 'https://fpkwybioawkvqxokygch.supabase.co';
 const CHAVE = 'sb_publishable_KeZAL9zM4pxfUW2yflmPDg_3gFvAEa4';
 const EMOJIS_REACAO = ['❤️', '😂', '😮', '😢', '😡', '🔥', '⚡', '👍'];
@@ -48,7 +48,20 @@ export const estado = {
   feed: null, // lista do feed guardada para voltar no mesmo ponto
   campistas: null,
   campistasEm: 0,
+  divindades: {}, // 1.15: personagem_id -> deus
+  silenciadas: new Set(), // divindades cujos raios eu não quero receber
 };
+
+/** 1.15: quem é divindade e quem eu silenciei. Servidor sem a 1.15: fica vazio. */
+export async function carregarDivindades() {
+  if (!sb.sessao) return;
+  try { estado.divindades = await repos.divindades.todas(); } catch (_) { /* segue sem */ }
+  try { estado.silenciadas = await repos.divindades.silenciadas(); } catch (_) { /* segue sem */ }
+}
+export const deusDe = (id) => (id && estado.divindades[id]) || null;
+
+/** Selo "⚡ Divindade" ao lado do nome. */
+export function seloDivindade() { return h('span', { class: 'selo-divindade', texto: '⚡ Divindade' }); }
 
 function definirAtivo(p) {
   estado.ativo = p || null;
@@ -68,6 +81,7 @@ async function campistas() {
 
 async function conferirMestre() {
   estado.mestre = sb.sessao ? await repos.sistema.ehMestre() : false;
+  carregarDivindades();
 }
 
 // ---------------------------------------------------------------- Rotas
@@ -185,8 +199,10 @@ function escolherEmoji(ancora, atual, aoEscolher) {
   menu.style.top = `${acima > 8 ? acima : r.bottom + 8}px`;
 }
 
-function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApagar, animar = false, aoRt = null, aoPerfilRt = null, missao = null }) {
+function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApagar, animar = false, aoRt = null, aoPerfilRt = null, missao = null, raios = [], aoRaio = null }) {
   const autor = post.personagem || {};
+  const deusAutor = deusDe(post.personagem_id);
+  const souDivindade = !!deusDe(euId) && post.personagem_id !== euId;
   const minha = reacaoDe(post, euId);
   const outros = resumoReacoes(post).map(([e]) => e).filter((e) => e !== minha).slice(0, 3);
   const botaoReagir = h('button', {
@@ -218,7 +234,7 @@ function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApa
     else if (r === 'falhou') avisoRapido('Não deu para compartilhar.');
   };
   const deiRt = rtDe(post, euId);
-  const art = h('article', { class: `post${aoAbrir ? ' toque' : ''}${animar ? ' entrar' : ''}` },
+  const art = h('article', { class: `post${aoAbrir ? ' toque' : ''}${animar ? ' entrar' : ''}${raios.length ? ' eletrico' : ''}` },
     post.rtPor ? h('div', {
       class: `pequeno suave rt-de${aoPerfilRt ? ' toque' : ''}`, texto: `🔁 ${post.rtPor.nome} repostou · ${tempoRelativo(momento(post))}`,
       onclick: aoPerfilRt ? (e) => { e.stopPropagation(); aoPerfilRt(post.rtPor.id); } : null,
@@ -226,8 +242,8 @@ function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApa
     h('div', { class: 'autor' },
       avatar(autor.foto_url, autor.nome || '?', autor.lado || '', 42, aoPerfil),
       h('div', { class: `nomes${aoPerfil ? ' toque' : ''}`, onclick: aoPerfil ? (e) => { e.stopPropagation(); aoPerfil(); } : null },
-        h('div', { class: 'nome cortar', texto: autor.nome || 'Campista' }),
-        h('div', { class: 'pequeno suave cortar', texto: `${autor.progenitor || ''} · ${tempoRelativo(post.criado_em)}` })),
+        h('div', { class: 'nome-com-selo' }, h('div', { class: 'nome cortar', texto: autor.nome || 'Campista' }), deusAutor ? seloDivindade() : null),
+        h('div', { class: 'pequeno suave cortar', texto: `${deusAutor ? tituloDivindade(deusAutor) : (autor.progenitor || '')} · ${tempoRelativo(post.criado_em)}` })),
       autor.lado ? seloLado(autor.lado) : null),
     missao ? seloMissao(missao) : null,
     post.texto && post.texto.trim() ? h('div', { class: 'corpo' }, textoRico(post.texto)) : null,
@@ -244,6 +260,14 @@ function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApa
         type: 'button', class: `botao-icone rt${deiRt ? ' minha' : ''}`, 'aria-label': deiRt ? 'Desfazer RT' : 'Dar RT', disabled: !aoRt,
         onclick: (e) => { e.stopPropagation(); tocar('pop'); tremer(); if (aoRt) aoRt(); },
       }, h('span', { texto: '🔁' }), h('span', { class: 'num', texto: String(totalRts(post)) })) : null,
+      // 1.15: raio. A divindade lança; os outros tocam para ver o raio cair de novo.
+      raios.length || (souDivindade && aoRaio) ? h('button', {
+        type: 'button', class: 'botao-icone raio-chip', 'aria-label': souDivindade ? 'Lançar raio' : 'Ver o raio',
+        onclick: (e) => {
+          e.stopPropagation();
+          if (souDivindade && aoRaio) aoRaio(art); else trovao(art);
+        },
+      }, h('span', { texto: '⚡' }), h('span', { class: 'num', texto: raios.length ? String(raios.length) : 'Raio' })) : null,
       h('button', {
         type: 'button', class: 'botao-icone', 'aria-label': 'Compartilhar',
         onclick: (e) => { e.stopPropagation(); repartir(); },
@@ -283,8 +307,9 @@ function comReacao(post, eu, emoji) {
 
 /** Lista de posts (feed geral ou de um personagem), com mais posts ao rolar. */
 function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, aoMudar, topoLista = null }) {
-  const m = guardada || { posts: null, acabou: false, erro: null, carregandoMais: false, versao: estado.versaoFeed, soSeguindo: false, missoes: {} };
+  const m = guardada || { posts: null, acabou: false, erro: null, carregandoMais: false, versao: estado.versaoFeed, soSeguindo: false, missoes: {}, raios: {} };
   if (!m.missoes) m.missoes = {};
+  if (!m.raios) m.raios = {};
   const euId = () => (estado.ativo ? estado.ativo.id : null);
   const cartoes = new Map();
   const vistos = new Set();
@@ -300,7 +325,28 @@ function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, 
     aoRt: euId() ? () => rt(p.id) : null,
     aoPerfilRt: (id) => ir(`perfil/${id}`),
     missao: m.missoes[p.id] || null,
+    raios: m.raios[p.id] || [],
+    aoRaio: (cartao) => lancarRaio(p.id, cartao),
   });
+
+  /** 1.15: raios dos posts. Servidor sem a 1.15: nada muda. */
+  async function buscarRaios(lista, juntar) {
+    let achados = {};
+    try { achados = await repos.divindades.raiosDosPosts(lista.map((p) => p.id)); } catch (_) { return; }
+    m.raios = juntar ? { ...m.raios, ...achados } : achados;
+    if (ctx.viva && Object.keys(achados).length) desenhar();
+  }
+
+  async function lancarRaio(id, cartao) {
+    const eu = euId();
+    if (!eu) return;
+    try {
+      await repos.divindades.raioNoPost(eu, id);
+      trovao(cartao);
+      m.raios = { ...m.raios, [id]: [...(m.raios[id] || []), eu] };
+      trocarCartao(id);
+    } catch (e) { tocar('erro'); avisoRapido(erroTexto(e)); }
+  }
 
   /** 1.14: selo e torcida dos posts de missão. Servidor sem missões: nada muda. */
   async function buscarMissoes(lista, juntar) {
@@ -355,6 +401,7 @@ function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, 
       m.acabou = novos.length < 30;
       m.versao = estado.versaoFeed;
       buscarMissoes(novos, false);
+      buscarRaios(novos, false);
     } catch (e) { m.erro = erroTexto(e); }
     desenhar();
   }
@@ -369,6 +416,7 @@ function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, 
       m.posts = m.posts.concat(mais.filter((p) => !ids.has(chaveLista(p))));
       m.acabou = mais.length < 30;
       buscarMissoes(mais, true);
+      buscarRaios(mais, true);
     } catch (e) { m.erro = erroTexto(e); }
     m.carregandoMais = false;
     desenhar();
@@ -877,7 +925,9 @@ function abaConversas(ctx, area, aoContar) {
       },
       avatar(c.outro_foto, c.outro_nome, c.outro_lado, 52),
       h('div', { class: 'nomes' },
-        h('div', { class: 'cortar', style: { fontWeight: c.nao_lidas > 0 ? '700' : '600' }, texto: c.outro_nome }),
+        h('div', { class: 'nome-com-selo' },
+          h('div', { class: 'cortar', style: { fontWeight: c.nao_lidas > 0 ? '700' : '600' }, texto: c.outro_nome }),
+          deusDe(c.outro_id) ? seloDivindade() : null),
         h('div', { class: `cortar${c.nao_lidas > 0 ? '' : ' suave'}`, texto: (c.ultimo_de === ativo.id ? 'Você: ' : '') + (c.ultimo_texto || '') })),
       h('div', { class: 'lado-dir' },
         h('span', { class: 'suave pequeno', texto: tempoRelativo(c.ultimo_em) }),
@@ -941,15 +991,38 @@ function perfilConteudo(ctx, area, id, abaEu) {
     const botaoSeguir = h('span', {});
     const erroRede = h('div', { class: 'erro' });
     const fas = h('div', { class: 'fas-perfil' });
+    // 1.15: divindade aparece só como o deus, sem dizer quem joga.
+    const deus = deusDe(p.id);
+    const silenciei = () => estado.silenciadas.has(p.id);
+    const erroDivino = h('div', { class: 'erro' });
+    const botaoSilenciar = h('span', {});
+    const desenharSilenciar = () => limpar(botaoSilenciar, deus && !meu && ativo ? h('button', {
+      type: 'button', class: 'botao contorno',
+      texto: silenciei() ? '⚡ Voltar a receber raios' : `🔇 Silenciar raios de ${p.nome}`,
+      onclick: async (e) => {
+        e.currentTarget.disabled = true;
+        try {
+          if (silenciei()) { await repos.divindades.tirarSilencio(p.id); estado.silenciadas.delete(p.id); } else {
+            await repos.divindades.silenciar(p.id); estado.silenciadas.add(p.id);
+          }
+          erroDivino.textContent = '';
+          tocar('pop');
+        } catch (er) { erroDivino.textContent = erroTexto(er); }
+        desenharSilenciar();
+      },
+    }) : null);
+    desenharSilenciar();
     limpar(rol,
       h('div', { class: 'perfil-topo' },
         h('div', { class: 'faixa', style: { background: `radial-gradient(ellipse at 50% 30%, ${comAlfa(cor, 0.6)}, ${comAlfa(cor, 0.15)} 55%, transparent 80%)` } }),
         h('div', { class: 'miolo' },
-          h('div', { class: 'avatar-entrando' }, avatar(p.foto_url, p.nome, p.lado, 120)),
+          h('div', { class: `avatar-entrando${deus ? ' eletrico' : ''}`, style: deus ? { borderRadius: '50%' } : null }, avatar(p.foto_url, p.nome, p.lado, 120)),
           h('h2', { texto: p.nome }),
-          h('div', { class: 'suave', texto: descricaoProgenitor(p.progenitor, p.chale) }),
+          deus ? h('div', { style: { marginTop: '4px' } }, seloDivindade()) : null,
+          h('div', { class: 'suave', texto: deus ? tituloDivindade(deus) : descricaoProgenitor(p.progenitor, p.chale) }),
           h('div', { style: { marginTop: '6px' } }, seloLado(p.lado)),
-          p.jogador ? h('div', { class: 'suave pequeno', style: { marginTop: '6px' }, texto: `Jogado por ${p.jogador}` }) : null,
+          deus && meu ? h('div', { class: 'pequeno', style: { marginTop: '6px', color: 'var(--raio)' }, texto: 'Você joga com uma divindade: lance raios nos posts e nas conversas.' }) : null,
+          p.jogador && !deus ? h('div', { class: 'suave pequeno', style: { marginTop: '6px' }, texto: `Jogado por ${p.jogador}` }) : null,
           fas,
           p.bio ? h('div', { class: 'bio', texto: p.bio }) : null,
           contadores,
@@ -958,6 +1031,8 @@ function perfilConteudo(ctx, area, id, abaEu) {
             meu || estado.mestre ? h('button', { type: 'button', class: 'botao contorno', onclick: () => ir(`personagem/editar/${p.id}`) }, icone('lapis'), 'Editar') : null,
             !meu && ativo ? h('button', { type: 'button', class: 'botao mar', onclick: () => ir(`chat/${p.id}`) }, icone('email'), 'Mensagem de Íris') : null),
           erroRede,
+          deus && !meu && ativo ? h('div', { class: 'botoes', style: { marginTop: '10px' } }, botaoSilenciar) : null,
+          erroDivino,
           meu ? cartaoTitular(ctx, p) : null,
           estado.mestre && !meu ? h('div', { class: 'botoes', style: { marginTop: '10px' } },
             h('button', { type: 'button', class: 'botao contorno', onclick: () => trocarSenha(p) }, icone('cadeado'), 'Trocar senha')) : null,
@@ -1162,7 +1237,7 @@ function telaNovoPost(ctx, missaoId = null) {
 function telaPost(ctx, id) {
   const ativo = estado.ativo;
   let post = null; let comentarios = []; let nomes = []; let lista = []; let enviando = false;
-  let missaoDoPost = null; let torcida = [];
+  let missaoDoPost = null; let torcida = []; let raiosDoPost = []; let jaTrovejou = false;
   const rol = h('div', { class: 'rolagem' });
   const sugestoes = h('div', { class: 'sugestoes' });
   const entrada = h('textarea', { rows: 1, maxlength: 1000, placeholder: `Comentar como ${ativo.nome} (use @ para marcar)` });
@@ -1208,7 +1283,15 @@ function telaPost(ctx, id) {
         missaoDoPost = (await repos.missoes.posts([id]))[id] || null;
         torcida = missaoDoPost ? await repos.missoes.comentarios(id) : [];
       } catch (_) { /* sem missões: segue igual */ }
-      if (ctx.viva) { barra.hidden = false; desenhar(); atualizarEnvio(); }
+      try { raiosDoPost = (await repos.divindades.raiosDosPosts([id]))[id] || []; } catch (_) { /* sem raios */ }
+      if (ctx.viva) {
+        barra.hidden = false; desenhar(); atualizarEnvio();
+        // Meu post levou raio de uma divindade que não silenciei: ele cai ao abrir.
+        if (!jaTrovejou && post.dono === sb.usuarioId && raiosDoPost.some((d) => !estado.silenciadas.has(d))) {
+          jaTrovejou = true;
+          trovao(rol.querySelector('.post'));
+        }
+      }
     } catch (e) {
       if (ctx.viva) { if (post) avisoRapido(erroTexto(e)); else limpar(rol, aviso('Não deu para abrir', erroTexto(e))); }
     }
@@ -1225,6 +1308,16 @@ function telaPost(ctx, id) {
           try { await repos.posts.excluir(post.id); estado.versaoFeed += 1; voltar('feed'); } catch (e) { avisoRapido(erroTexto(e)); }
         },
         missao: missaoDoPost,
+        raios: raiosDoPost,
+        aoRaio: async (cartao) => {
+          try {
+            await repos.divindades.raioNoPost(ativo.id, post.id);
+            trovao(cartao);
+            raiosDoPost = [...raiosDoPost, ativo.id];
+            estado.versaoFeed += 1;
+            desenhar();
+          } catch (e) { tocar('erro'); avisoRapido(erroTexto(e)); }
+        },
       }),
       h('div', { class: 'rotulo', style: { padding: '10px 20px' }, texto: comentarios.length || torcida.length ? 'COMENTÁRIOS' : 'Nenhum comentário ainda.' }),
       torcida.map(comentarioTorcida),

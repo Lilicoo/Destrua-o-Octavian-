@@ -1,7 +1,7 @@
 // Íris 1.11: efeitos sonoros, vibração, céu estrelado, links clicáveis, rascunhos e
 // pequenos gestos (toque duplo, compartilhar). Mesmos sons do app Android.
 
-import { h } from './ui.js?v=5';
+import { h } from './ui.js?v=6';
 
 // ---------------------------------------------------------------- Preferências
 
@@ -21,7 +21,7 @@ export const Preferencias = {
 
 const VOLUMES = {
   envio: 0.55, chegada: 0.6, dado: 0.7, critico: 0.8, falha: 0.7, pop: 0.5,
-  postar: 0.6, clique: 0.35, gravar: 0.6, coracao: 0.6, erro: 0.55,
+  postar: 0.6, clique: 0.35, gravar: 0.6, coracao: 0.6, erro: 0.55, trovao: 1,
 };
 
 let contexto = null;
@@ -235,4 +235,36 @@ export function interruptor(rotulo, ligado, aoMudar) {
   entrada.checked = ligado;
   entrada.addEventListener('change', () => aoMudar(entrada.checked));
   return h('label', { class: 'interruptor' }, h('span', { texto: rotulo }), entrada, h('span', { class: 'trilho', 'aria-hidden': 'true' }));
+}
+
+// ---------------------------------------------------------------- Raios das divindades (1.15)
+
+/** Clarão e raio em zigue-zague por cima de [alvo] (ou da tela toda). Só efeito: não bloqueia toques. */
+export function raioNaTela(alvo = null) {
+  const largura = 100;
+  let x = 30 + Math.random() * 40;
+  const pontos = [[x, 0]];
+  for (let i = 1; i <= 9; i += 1) {
+    x = Math.min(92, Math.max(8, x + (Math.random() - 0.5) * 22));
+    pontos.push([x, (i / 9) * 100]);
+  }
+  const o = pontos[3 + Math.floor(Math.random() * 3)];
+  const lado = Math.random() < 0.5 ? -1 : 1;
+  const galho = [o, [Math.min(100, Math.max(0, o[0] + 15 * lado)), o[1] + 16], [Math.min(100, Math.max(0, o[0] + 22 * lado)), o[1] + 30]];
+  const caminho = (l) => l.map(([px, py], i) => `${i ? 'L' : 'M'}${px} ${py}`).join(' ');
+  const svg = `<svg viewBox="0 0 ${largura} 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d="${caminho(pontos)}" class="raio-brilho"/><path d="${caminho(pontos)}" class="raio-meio"/><path d="${caminho(pontos)}" class="raio-nucleo"/>
+    <path d="${caminho(galho)}" class="raio-brilho fino"/><path d="${caminho(galho)}" class="raio-nucleo fino"/></svg>`;
+  const camada = document.createElement('div');
+  camada.className = `raio-tela${alvo ? ' local' : ''}`;
+  camada.innerHTML = svg;
+  (alvo || document.body).appendChild(camada);
+  setTimeout(() => camada.remove(), 1000);
+}
+
+/** Trovão: som, vibração forte e o raio caindo. */
+export function trovao(alvo = null) {
+  tocar('trovao');
+  tremer(true);
+  raioNaTela(alvo);
 }

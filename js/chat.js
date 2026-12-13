@@ -1,12 +1,12 @@
 // Conversa (mensagem de Íris): texto, foto, áudio, figurinhas, dados, resposta, copiar e risquinhos de lida.
 
-import { mensagemAmigavel, Dados, Resposta } from './api.js?v=5';
+import { mensagemAmigavel, Dados, Resposta, ehRaio } from './api.js?v=6';
 import {
   h, limpar, icone, botaoIcone, avatar, carregando, aviso, horaSo, diaDe, duracaoCurta, verImagem,
   avisoRapido, crescer, escolherArquivo, prepararImagem, recorteQuadrado, aoSegurar, copiarTexto, menuAcoes,
   confirmar, dialogo, CORES,
-} from './ui.js?v=5';
-import { tocar, tremer, textoRico, rascunho, guardarRascunho } from './efeitos.js?v=5';
+} from './ui.js?v=6';
+import { tocar, tremer, textoRico, rascunho, guardarRascunho, trovao } from './efeitos.js?v=6';
 
 const MAX_SEGUNDOS = 300;
 
@@ -25,6 +25,12 @@ export function telaChat(app, ctx, outroId) {
   let primeiraNaoLida = null;
   let novasAbaixo = 0;
   const chaveRascunho = `${ativo.id}:${outroId}`;
+
+  // 1.15: raios das divindades.
+  const divindades = () => estado.divindades || {};
+  const silenciou = (id) => !!(estado.silenciadas && estado.silenciadas.has(id));
+  const souDivindade = () => !!divindades()[ativo.id] && outroId !== ativo.id;
+  const raioQueCai = (m) => ehRaio(m) && m.para === ativo.id && !silenciou(m.de);
 
   const autorDe = (m) => (m.de === ativo.id ? ativo.nome : (outro ? outro.nome : ''));
 
@@ -163,7 +169,8 @@ export function telaChat(app, ctx, outroId) {
       const c = Resposta.ler(m.texto);
       const corpo = c ? c.corpo : (m.texto || '');
       const rolagem = m.tipo === 'texto' ? Dados.interpretar(corpo) : null;
-      const caixa = h('div', { class: 'balao' },
+      const caixa = h('div', { class: `balao${ehRaio(m) ? ' raio' : ''}` },
+        ehRaio(m) ? h('div', { class: 'rotulo-raio', texto: '⚡ Raio' }) : null,
         c ? citacao(c, minha) : null,
         m.tipo === 'foto' && m.midia_url ? h('img', {
           class: 'foto-msg', src: m.midia_url, alt: 'Foto', loading: 'lazy',
@@ -229,7 +236,8 @@ export function telaChat(app, ctx, outroId) {
     const vazio = !mensagens.length;
     reais.forEach((m) => novasAqui.add(m.id));
     const chegou = reais.filter((m) => m.de !== ativo.id);
-    if (chegou.some((m) => !(m.tipo === 'texto' && Dados.interpretar((Resposta.ler(m.texto) || {}).corpo || m.texto || '')))) { tocar('chegada'); tremer(); }
+    if (chegou.some(raioQueCai)) trovao();
+    else if (chegou.some((m) => !(m.tipo === 'texto' && Dados.interpretar((Resposta.ler(m.texto) || {}).corpo || m.texto || '')))) { tocar('chegada'); tremer(); }
     mensagens = mensagens.concat(reais).sort((a, b) => (a.criado_em < b.criado_em ? -1 : 1));
     if (vazio) desenharTudo();
     else {
@@ -257,6 +265,25 @@ export function telaChat(app, ctx, outroId) {
       if (tipo === 'texto') { respondendo = null; desenharResposta(); }
       if (mensagens == null) mensagens = [];
       juntar([m]);
+    } catch (e) {
+      tocar('erro');
+      avisoRapido(mensagemAmigavel(e));
+    }
+    enviando = false;
+    if (ctx.viva) desenharBarra();
+  }
+
+  /** 1.15: a divindade lança um raio na conversa, com o texto digitado se houver. */
+  async function lancarRaio() {
+    if (enviando) return;
+    enviando = true; desenharBarra();
+    try {
+      await repos.divindades.raioNoChat(ativo.id, outroId, texto.value);
+      texto.value = ''; ajustarTexto(); guardarRascunho(chaveRascunho, '');
+      if (mensagens == null) mensagens = [];
+      const ultima = mensagens.length ? mensagens[mensagens.length - 1].criado_em : '1970-01-01T00:00:00Z';
+      juntar(await repos.mensagens.novas(ativo.id, outroId, ultima));
+      trovao();
     } catch (e) {
       tocar('erro');
       avisoRapido(mensagemAmigavel(e));
@@ -437,7 +464,8 @@ export function telaChat(app, ctx, outroId) {
   }, '🎲');
   const btnEnviar = h('button', { type: 'button', class: 'botao-enviar pronto', 'aria-label': 'Enviar', onpointerdown: (e) => e.preventDefault(), onclick: enviarTexto }, icone('enviar'));
   const btnMic = h('button', { type: 'button', class: 'botao-enviar microfone', 'aria-label': 'Gravar áudio', onclick: comecarGravacao }, '🎤');
-  const linhaNormal = h('div', { class: 'linha-envio' }, btnFig, btnFoto, btnDado, texto, btnEnviar, btnMic);
+  const btnRaio = h('button', { type: 'button', class: 'botao-raio', 'aria-label': 'Lançar raio', hidden: true, onclick: lancarRaio }, '⚡');
+  const linhaNormal = h('div', { class: 'linha-envio' }, btnFig, btnRaio, btnFoto, btnDado, texto, btnEnviar, btnMic);
   const textoGravando = h('span', {});
   const linhaGravando = h('div', { class: 'linha-envio', hidden: true },
     h('button', { type: 'button', class: 'botao perigo', texto: 'Cancelar', onclick: () => terminarGravacao(false) }),
@@ -461,7 +489,8 @@ export function telaChat(app, ctx, outroId) {
     btnDado.hidden = temTexto;
     btnEnviar.hidden = !temTexto;
     btnMic.hidden = temTexto;
-    [btnFoto, btnDado, btnEnviar, btnMic].forEach((b) => { b.disabled = enviando; });
+    btnRaio.hidden = !souDivindade();
+    [btnFoto, btnDado, btnEnviar, btnMic, btnRaio].forEach((b) => { b.disabled = enviando; });
     desenharResposta();
   }
 
@@ -471,14 +500,21 @@ export function telaChat(app, ctx, outroId) {
       outro = await repos.personagens.porId(outroId);
       if (!ctx.viva) return;
       if (outro) {
-        limpar(tituloTopo, avatar(outro.foto_url, outro.nome, outro.lado, 36),
-          h('div', { class: 'nomes' }, h('div', { class: 'nome cortar', texto: outro.nome }), h('div', { class: 'suave pequeno cortar', texto: `como ${ativo.nome}` })));
+        const divino = !!divindades()[outroId];
+        limpar(tituloTopo, h('div', { class: divino ? 'eletrico' : '', style: { borderRadius: '50%' } }, avatar(outro.foto_url, outro.nome, outro.lado, 36)),
+          h('div', { class: 'nomes' },
+            h('div', { class: 'nome-com-selo' }, h('div', { class: 'nome cortar', texto: outro.nome }),
+              divino ? h('span', { class: 'selo-divindade', texto: '⚡ Divindade' }) : null),
+            h('div', { class: 'suave pequeno cortar', texto: `como ${ativo.nome}` })));
       }
       mensagens = await repos.mensagens.historico(ativo.id, outroId);
       if (!ctx.viva) return;
       const naoLida = mensagens.find((m) => m.para === ativo.id && !m.lida);
       primeiraNaoLida = naoLida ? naoLida.id : null;
       desenharTudo();
+      desenharBarra();
+      // Raio que chegou com a conversa fechada: cai ao abrir.
+      if (mensagens.some((m) => raioQueCai(m) && !m.lida)) setTimeout(() => { if (ctx.viva) trovao(); }, 300);
       const marca = lista.querySelector('.separador-novas');
       if (marca) requestAnimationFrame(() => { rol.scrollTop = Math.max(0, rol.scrollTop + marca.getBoundingClientRect().top - rol.getBoundingClientRect().top - 60); mostrarDescer(); });
       else descer();

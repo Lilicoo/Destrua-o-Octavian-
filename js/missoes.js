@@ -5,11 +5,11 @@
 
 import {
   mensagemAmigavel, temaMissao, iconeMissao, EXIGE_MISSAO, estrelas, quemCurtiu, numeroCurto, progressoNivel, fraseNovidade,
-} from './api.js?v=5';
+} from './api.js?v=6';
 import {
   h, limpar, avatar, carregando, aviso, dialogo, confirmar, tempoRelativo,
-} from './ui.js?v=5';
-import { tocar, tremer } from './efeitos.js?v=5';
+} from './ui.js?v=6';
+import { tocar, tremer } from './efeitos.js?v=6';
 
 const ABAS = [
   ['disponiveis', 'Disponíveis'],

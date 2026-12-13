@@ -29,6 +29,10 @@ export function mensagemAmigavel(e) {
       const i = m.indexOf('iris_elenco:');
       return i >= 0 ? e.message.slice(i + 'iris_elenco:'.length).trim() : 'Esse contato não está disponível.';
     }
+    if (m.includes('iris_divindade')) {
+      const i = m.indexOf('iris_divindade:');
+      return i >= 0 ? e.message.slice(i + 'iris_divindade:'.length).trim() : 'Não deu certo.';
+    }
     if (m.includes('iris_missao')) {
       const i = m.indexOf('iris_missao:');
       return i >= 0 ? e.message.slice(i + 'iris_missao:'.length).trim() : 'Não deu certo.';
@@ -618,10 +622,65 @@ export function criarRepos(sb) {
     async novidades(personagem) { return missoes._tentar(async () => (await sb.rpc('missoes_novidades', { p_personagem: personagem })) || []); },
   };
 
-  return { personagens, posts, mensagens, midia, figurinhas, sistema, rede, elenco, missoes };
+  // 1.15: divindade jogável (Zeus). Raio é só efeito: não apaga nem muda nada.
+  // Se o servidor ainda não tem, tudo volta vazio e o site segue igual.
+  const semDivindades = (e) => e instanceof ErroServidor && ['PGRST200', 'PGRST202', 'PGRST205', '42883', '42P01'].includes(e.codigo || '');
+  const divindades = {
+    disponivel: null,
+    /** { personagem_id: deus } de todas as divindades. */
+    async todas() {
+      if (divindades.disponivel === false) return {};
+      try {
+        const l = (await sb.get('divindades', [['select', 'personagem_id,deus']])) || [];
+        divindades.disponivel = true;
+        return Object.fromEntries(l.map((x) => [x.personagem_id, x.deus]));
+      } catch (e) { if (semDivindades(e)) { divindades.disponivel = false; return {}; } throw e; }
+    },
+    /** Divindades que eu silenciei. */
+    async silenciadas() {
+      if (divindades.disponivel === false) return new Set();
+      try { return new Set(((await sb.get('raios_silenciados', [['select', 'divindade']])) || []).map((x) => x.divindade)); } catch (e) {
+        if (semDivindades(e)) return new Set();
+        throw e;
+      }
+    },
+    async silenciar(divindade) {
+      await sb._comAuth((s) => [sb.urlTabela('raios_silenciados', [['on_conflict', 'dono,divindade']]), {
+        method: 'POST', headers: { ...sb._cabecalhos(s, true), Prefer: 'return=minimal,resolution=ignore-duplicates' },
+        body: JSON.stringify({ divindade }),
+      }]);
+    },
+    async tirarSilencio(divindade) { await sb.delete('raios_silenciados', [['divindade', `eq.${divindade}`]]); },
+    /** { post_id: [de, de, ...] } dos raios desses posts. */
+    async raiosDosPosts(ids) {
+      const unicos = [...new Set(ids)].slice(0, 100);
+      if (!unicos.length || divindades.disponivel === false) return {};
+      try {
+        const l = (await sb.get('raios', [['select', 'post_id,de'], ['post_id', `in.(${unicos.join(',')})`], ['limit', '1000']])) || [];
+        const r = {};
+        l.forEach((x) => { (r[x.post_id] = r[x.post_id] || []).push(x.de); });
+        return r;
+      } catch (e) { if (semDivindades(e)) { divindades.disponivel = false; return {}; } throw e; }
+    },
+    /** Lança um raio no post. Devolve quantos raios essa divindade já lançou nele (1 a 3). */
+    async raioNoPost(de, post) { return Number(await sb.rpc('divindade_raio_post', { p_de: de, p_post: post })) || 1; },
+    /** Lança um raio no chat. Texto vazio usa a frase padrão. Devolve o id da mensagem. */
+    async raioNoChat(de, para, texto = null) {
+      const t = (texto || '').trim();
+      return sb.rpc('divindade_raio_chat', { p_de: de, p_para: para, p_texto: t || null });
+    },
+  };
+
+  return { personagens, posts, mensagens, midia, figurinhas, sistema, rede, elenco, missoes, divindades };
 }
 
 export { uuid };
+
+// ====================================================================== Divindades (1.15)
+
+export const TITULO_DIVINDADE = { zeus: 'Rei dos deuses · Senhor do Olimpo' };
+export const tituloDivindade = (deus) => TITULO_DIVINDADE[deus] || 'Divindade';
+export const ehRaio = (m) => !!m && m.efeito === 'raio';
 
 // ====================================================================== Missões (1.14)
 
