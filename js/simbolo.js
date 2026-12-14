@@ -174,9 +174,13 @@ export function principal(rostos) {
 
 // ---------------------------------------------------------------- Detector
 
-const PASTA = 'vendor/mediapipe-face-detection/';
+// Dois reconhecedores de rosto do Google (MediaPipe), copiados em vendor/ para não
+// depender de outro site. Tenta o mais novo (com placa de vídeo, depois sem) e,
+// se o aparelho não aguentar, o mais antigo. Os dois rodam só no aparelho.
+const NOVO = 'vendor/mediapipe-tasks-vision/';
+const ANTIGO = 'vendor/mediapipe-face-detection/';
 let detector = null; // um só para o site todo: baixar o modelo uma vez basta
-let aoResultado = null;
+let preparando = null;
 
 function carregarScript(src) {
   return new Promise((ok, falhou) => {
@@ -184,7 +188,6 @@ function carregarScript(src) {
     const s = document.createElement('script');
     s.src = src;
     s.async = true;
-    s.crossOrigin = 'anonymous';
     s.onload = () => ok();
     s.onerror = () => falhou(new Error('script'));
     document.head.append(s);
@@ -195,17 +198,86 @@ function comPrazo(promessa, ms) {
   return Promise.race([promessa, new Promise((_, falhou) => setTimeout(() => falhou(new Error('prazo')), ms))]);
 }
 
-async function prepararDetector() {
-  if (detector) return detector;
-  const base = new URL(PASTA, document.baseURI).href;
+/** Converte a resposta do reconhecedor novo para o formato do antigo (de 0 a 1). */
+export function deteccaoNova(d, vw, vh) {
+  const b = d && d.boundingBox;
+  if (!b || !vw || !vh) return null;
+  return {
+    boundingBox: {
+      xCenter: (b.originX + b.width / 2) / vw,
+      yCenter: (b.originY + b.height / 2) / vh,
+      width: b.width / vw,
+      height: b.height / vh,
+    },
+    landmarks: (d.keypoints || []).map((k) => ({ x: k.x, y: k.y })),
+  };
+}
+
+async function detectorNovo(delegate) {
+  const base = new URL(NOVO, document.baseURI).href;
+  const { FilesetResolver, FaceDetector } = await import('../vendor/mediapipe-tasks-vision/vision_bundle.mjs');
+  const arquivos = await FilesetResolver.forVisionTasks(`${base}wasm`);
+  const fd = await FaceDetector.createFromOptions(arquivos, {
+    baseOptions: { modelAssetPath: `${base}blaze_face_short_range.tflite`, delegate },
+    runningMode: 'VIDEO',
+    minDetectionConfidence: 0.5,
+  });
+  let ultimo = 0;
+  return {
+    nome: `novo-${delegate}`,
+    async detectar(video) {
+      let t = performance.now();
+      if (t <= ultimo) t = ultimo + 1;
+      ultimo = t;
+      const r = fd.detectForVideo(video, t);
+      return (r.detections || []).map((d) => deteccaoNova(d, video.videoWidth, video.videoHeight)).filter(Boolean);
+    },
+  };
+}
+
+async function detectorAntigo() {
+  const base = new URL(ANTIGO, document.baseURI).href;
+  // O reconhecedor antigo abre janelas de alerta quando falha; o Íris não usa alerta, então fica em silêncio.
+  window.alert = (m) => { try { console.warn('[reconhecedor de rosto]', m); } catch (_) { /* nada */ } };
   await carregarScript(`${base}face_detection.js`);
   if (!window.FaceDetection) throw new Error('sem detector');
   const fd = new window.FaceDetection({ locateFile: (arquivo) => base + arquivo });
   fd.setOptions({ model: 'short', minDetectionConfidence: 0.5, selfieMode: false });
-  fd.onResults((r) => { if (aoResultado) aoResultado(r); });
+  let ultimo = [];
+  fd.onResults((r) => { ultimo = r.detections || []; });
   await comPrazo(fd.initialize(), 60_000);
-  detector = fd;
-  return fd;
+  return {
+    nome: 'antigo',
+    async detectar(video) {
+      ultimo = [];
+      await fd.send({ image: video });
+      return ultimo;
+    },
+  };
+}
+
+/** Testa o reconhecedor num quadro de verdade antes de usar. */
+async function testar(d, video) {
+  await comPrazo(d.detectar(video), 15_000);
+  return d;
+}
+
+async function prepararDetector(video) {
+  if (detector) return detector;
+  if (preparando) return preparando;
+  preparando = (async () => {
+    const tentativas = [() => detectorNovo('GPU'), () => detectorNovo('CPU'), () => detectorAntigo()];
+    let erro = null;
+    for (const criar of tentativas) {
+      try {
+        const d = await comPrazo(criar(), 60_000);
+        detector = await testar(d, video);
+        return detector;
+      } catch (e) { erro = e; }
+    }
+    throw erro || new Error('sem detector');
+  })();
+  try { return await preparando; } finally { preparando = null; }
 }
 
 // ---------------------------------------------------------------- Tela
@@ -382,12 +454,12 @@ function cena(miolo, ctx, simbolo, personagem, stream, semRosto, aoFalhar, aoPau
     return { x: w / 2, y: hh * 0.2 + tam * 0.25, tamanho: tam, angulo: 0 };
   };
 
-  aoResultado = (r) => {
+  const aoResultado = (deteccoes) => {
     if (!vivo) return;
     falhas = 0;
     recebeu = true;
     const dpr = medir();
-    const rostos = (r.detections || [])
+    const rostos = deteccoes
       .map((d) => rostoNaTela(d, video.videoWidth, video.videoHeight, tela.width / dpr, tela.height / dpr, true))
       .filter(Boolean);
     const rosto = principal(rostos);
@@ -411,7 +483,7 @@ function cena(miolo, ctx, simbolo, personagem, stream, semRosto, aoFalhar, aoPau
     enviando = true;
     if (!prontoEm) prontoEm = performance.now();
     try {
-      await detector.send({ image: video });
+      aoResultado(await detector.detectar(video));
     } catch (_) {
       falhas += 1;
       if (falhas > 30 && vivo) { desligar(); aoFalhar('rosto_nao_funciona'); }
@@ -542,7 +614,6 @@ function cena(miolo, ctx, simbolo, personagem, stream, semRosto, aoFalhar, aoPau
   function desligar() {
     if (!vivo) return;
     vivo = false;
-    aoResultado = null;
     cancelAnimationFrame(quadro);
     stream.getTracks().forEach((tr) => { try { tr.stop(); } catch (_) { /* nada */ } });
     video.srcObject = null;
@@ -562,7 +633,11 @@ function cena(miolo, ctx, simbolo, personagem, stream, semRosto, aoFalhar, aoPau
     primeiraVez();
   } else {
     const comecou = performance.now();
-    prepararDetector().then(() => {
+    const comImagem = () => new Promise((ok) => {
+      if (video.readyState >= 2 && video.videoWidth) { ok(); return; }
+      video.addEventListener('loadeddata', () => ok(), { once: true });
+    });
+    comImagem().then(() => prepararDetector(video)).then(() => {
       if (!vivo) return;
       dica.textContent = 'Procurando seu rosto…';
       dica.hidden = false;
