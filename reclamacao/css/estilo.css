@@ -3,6 +3,7 @@
 @font-face { font-family: 'Unbounded'; font-weight: 900; font-display: swap; src: url(../fontes/unbounded-latin-900-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Manrope'; font-weight: 500; font-display: swap; src: url(../fontes/manrope-latin-500-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Manrope'; font-weight: 700; font-display: swap; src: url(../fontes/manrope-latin-700-normal.woff2) format('woff2'); }
+[hidden] { display: none !important; }
 @font-face { font-family: 'Manrope'; font-weight: 800; font-display: swap; src: url(../fontes/manrope-latin-800-normal.woff2) format('woff2'); }
 
 :root {
