@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reclamação · Meio-Sangue Alerta Brasil</title>
+<meta name="description" content="Descubra quem é seu pai ou mãe divino e gere sua imagem de reclamação para o feed e os stories do Instagram.">
+<meta name="theme-color" content="#07080d">
+<meta property="og:title" content="Quem vai te reclamar? · Meio-Sangue Alerta Brasil">
+<meta property="og:description" content="Gere sua imagem de reclamação do Acampamento Meio-Sangue para o Instagram.">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<header class="topo">
+  <span class="ponto"></span>
+  <span class="marca">MEIO-SANGUE ALERTA BRASIL</span>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="palco-moldura">
+      <canvas id="palco" aria-label="Símbolo do deus em 3D"></canvas>
+      <div class="chao"></div>
+    </div>
+    <p id="legenda" class="legenda">Digite seu nome e o destino escolhe por você</p>
+    <h1>Quem vai te<br><em>reclamar?</em></h1>
+    <p class="sub">Escolha um deus ou deixe o destino decidir. No fim sai uma imagem pronta para o feed ou para os stories.</p>
+  </section>
+
+  <form id="form" autocomplete="off">
+    <div class="passo">
+      <label class="rotulo" for="nome"><span>01</span> Seu nome</label>
+      <input id="nome" maxlength="32" placeholder="Como te chamam no acampamento" enterkeyhint="done">
+    </div>
+
+    <div class="passo">
+      <span class="rotulo"><span>02</span> Você é</span>
+      <div id="generos" class="chips">
+        <button type="button" data-g="m" class="ativo">Filho</button>
+        <button type="button" data-g="f">Filha</button>
+        <button type="button" data-g="n">Filhe</button>
+      </div>
+    </div>
+
+    <div class="passo">
+      <span class="rotulo"><span>03</span> Sua foto <i>(opcional)</i></span>
+      <div id="fotoBox" class="foto-box">
+        <div id="visor" class="visor"><img alt=""></div>
+        <div class="foto-acoes">
+          <button type="button" id="btnFoto" class="sec">Escolher foto</button>
+          <label class="zoom">Zoom <input id="zoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+          <small class="dica">Arraste a foto para enquadrar o rosto</small>
+          <button type="button" id="tirarFoto" class="link">Tirar foto</button>
+        </div>
+        <input id="arquivo" type="file" accept="image/*" hidden>
+      </div>
+    </div>
+
+    <div class="passo">
+      <span class="rotulo"><span>04</span> Quem te reclama</span>
+      <div id="grade" class="grade"></div>
+    </div>
+
+    <div class="passo">
+      <span class="rotulo"><span>05</span> Formato</span>
+      <div id="formatos" class="chips formatos">
+        <button type="button" data-f="feed" class="ativo"><i class="r45"></i>Feed <small>1080×1350</small></button>
+        <button type="button" data-f="stories"><i class="r916"></i>Stories <small>1080×1920</small></button>
+      </div>
+    </div>
+
+    <button class="principal" type="submit">Ser reclamado</button>
+  </form>
+
+  <p id="semWebgl" class="erro" hidden>Este navegador não consegue mostrar 3D. Abra o link no Chrome atualizado.</p>
+
+  <section id="resultado" class="resultado" hidden>
+    <p class="kicker">Alerta de reclamação</p>
+    <h2 id="resTitulo"></h2>
+    <p id="resFrase" class="frase"></p>
+    <div class="cena-card">
+      <div id="cardRes" class="card-res feed">
+        <img id="imgRes" alt="Sua imagem de reclamação">
+        <span class="reflexo"></span>
+      </div>
+    </div>
+    <div class="acoes">
+      <button id="btnCompartilhar" class="principal" type="button">Compartilhar no Instagram</button>
+      <button id="btnBaixar" class="sec" type="button">Baixar imagem</button>
+      <button id="outroFormato" class="sec" type="button">Gerar para os stories</button>
+      <button id="refazer" class="link" type="button">Fazer outra</button>
+    </div>
+  </section>
+</main>
+
+<div id="revelacao" class="revelacao" hidden>
+  <div class="flash"></div>
+  <p id="revLinha">Você foi reclamado por</p>
+  <strong id="revNome"></strong>
+</div>
+<div id="aviso" class="aviso" hidden></div>
+
+<footer class="rodape">
+  Feito pela comunidade Meio-Sangue Alerta Brasil, de fã para fã.<br>
+  Percy Jackson e os Olimpianos pertence a Rick Riordan. Arte 3D original deste site.
+</footer>
+<script type="module" src="app.min.js"></script>
+</body>
+</html>
