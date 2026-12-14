@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#07080d">
 <meta property="og:title" content="Quem vai te reclamar? · Meio-Sangue Alerta Brasil">
 <meta property="og:description" content="Gere sua imagem de reclamação do Acampamento Meio-Sangue para o Instagram.">
-<link rel="stylesheet" href="css/estilo.css?v=4">
+<link rel="stylesheet" href="css/estilo.css?v=5">
 </head>
 <body>
 <header class="topo">
@@ -20,6 +20,7 @@
   <section class="hero">
     <div class="palco-moldura">
       <canvas id="palco" aria-label="Símbolo do deus em 3D"></canvas>
+      <img id="palcoImg" class="palco-img" alt="" hidden>
       <div class="chao"></div>
     </div>
     <p id="legenda" class="legenda">Digite seu nome e o destino escolhe por você</p>
@@ -45,14 +46,22 @@
     <div class="passo">
       <span class="rotulo"><span>03</span> Sua foto <i>(opcional)</i></span>
       <div id="fotoBox" class="foto-box">
-        <div id="visor" class="visor"><img alt=""></div>
-        <div class="foto-acoes">
-          <button type="button" id="btnFoto" class="sec">Escolher foto</button>
-          <label class="zoom">Zoom <input id="zoom" type="range" min="1" max="3" step="0.01" value="1"></label>
-          <small class="dica">Arraste a foto para enquadrar o rosto</small>
-          <button type="button" id="tirarFoto" class="link">Tirar foto</button>
+        <div class="foto-botoes">
+          <button type="button" id="btnSelfie" class="sec">Tirar selfie</button>
+          <button type="button" id="btnFoto" class="sec">Escolher da galeria</button>
+        </div>
+        <small class="dica-ini">O símbolo do deus aparece brilhando em cima da sua cabeça. A foto fica só no seu celular.</small>
+        <div class="previa">
+          <canvas id="previa" aria-label="Prévia da foto com o símbolo"></canvas>
+          <p id="rostoInfo" class="rosto-info"></p>
+          <label class="zoom">Zoom <input id="zoom" type="range" min="1" max="2.5" step="0.01" value="1"></label>
+          <div class="previa-acoes">
+            <small class="dica">Arraste a foto para ajustar</small>
+            <button type="button" id="tirarFoto" class="link">Remover foto</button>
+          </div>
         </div>
         <input id="arquivo" type="file" accept="image/*" hidden>
+        <input id="selfie" type="file" accept="image/*" capture="user" hidden>
       </div>
     </div>
 
@@ -72,8 +81,7 @@
     <button class="principal" type="submit">Ser reclamado</button>
   </form>
 
-  <p id="semWebgl" class="erro" hidden>Este navegador não consegue mostrar 3D. Abra o link no Chrome atualizado.</p>
-
+  
   <section id="resultado" class="resultado" hidden>
     <p class="kicker">Alerta de reclamação</p>
     <h2 id="resTitulo"></h2>
@@ -104,6 +112,6 @@
   Feito pela comunidade Meio-Sangue Alerta Brasil, de fã para fã.<br>
   Percy Jackson e os Olimpianos pertence a Rick Riordan. Arte 3D original deste site.
 </footer>
-<script type="module" src="app.min.js?v=4"></script>
+<script type="module" src="app.min.js?v=5"></script>
 </body>
 </html>

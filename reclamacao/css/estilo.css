@@ -59,17 +59,21 @@ input#nome:focus { border-color: var(--a); box-shadow: 0 0 0 3px color-mix(in sr
 .formatos i { display: block; border: 2px solid currentColor; border-radius: 4px; opacity: .8; }
 .r45 { width: 20px; height: 25px; } .r916 { width: 16px; height: 28px; }
 
-.foto-box { display: flex; gap: 14px; align-items: center; }
-.visor { width: 108px; height: 108px; flex: none; border-radius: 50%; overflow: hidden; position: relative; touch-action: none;
-  background: radial-gradient(circle at 50% 35%, #2a2d3a 0 22%, transparent 23%), radial-gradient(circle at 50% 100%, #2a2d3a 0 45%, #12141d 46%);
-  border: 2px solid color-mix(in srgb, var(--a) 60%, transparent); }
-.visor img { position: absolute; max-width: none; display: none; user-select: none; -webkit-user-drag: none; }
-.foto-box.tem .visor img { display: block; cursor: grab; }
-.foto-acoes { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
-.zoom, .dica, #tirarFoto { display: none; }
-.foto-box.tem .zoom { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--fraco); }
-.foto-box.tem .dica { display: block; color: var(--fraco); font-size: 12px; }
-.foto-box.tem #tirarFoto { display: inline; align-self: flex-start; }
+.foto-box { display: flex; flex-direction: column; gap: 10px; }
+.foto-botoes { display: flex; gap: 8px; }
+.foto-botoes button { flex: 1; }
+.dica-ini { color: var(--fraco); font-size: 12px; line-height: 1.4; }
+.previa { display: none; flex-direction: column; gap: 10px; }
+.foto-box.tem .previa { display: flex; }
+.foto-box.tem .dica-ini { display: none; }
+#previa { width: 100%; max-width: 420px; align-self: center; border-radius: 18px; touch-action: none; cursor: grab; background: #07080d; }
+.rosto-info { font-size: 13px; color: var(--fraco); text-align: center; min-height: 1em; }
+.rosto-info.ok { color: color-mix(in srgb, var(--a) 70%, #fff); }
+.zoom { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--fraco); }
+.previa-acoes { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.dica { color: var(--fraco); font-size: 12px; }
+.palco-img { position: absolute; inset: 6%; width: 88%; height: 88%; object-fit: contain; z-index: 1; animation: flutua 5s ease-in-out infinite; }
+@keyframes flutua { 50% { transform: translateY(-8px) rotate(-2deg); } }
 .zoom input { flex: 1; accent-color: var(--a); }
 
 .grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

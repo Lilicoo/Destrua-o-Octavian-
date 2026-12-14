@@ -1,0 +1,2 @@
+face-api 1.7.15 (pacote npm @vladmandic/face-api, licença MIT), com TensorFlow.js embutido.
+Usado só para achar o rosto na foto e pôr o símbolo do deus sobre a cabeça. A foto não sai do celular.
