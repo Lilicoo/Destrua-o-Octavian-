@@ -7,7 +7,12 @@
 import { sobreACabeca, rostoNaTela, principal, simboloDe } from './js/simbolo.js?v=8';
 const saida = document.getElementById('saida');
 const log = (t) => { saida.textContent += '\n' + t; saida.style.whiteSpace = 'pre-wrap'; };
+window.alert = (m) => log('ALERTA: ' + m);
+window.addEventListener('error', (e) => log('erro global: ' + e.message));
+window.addEventListener('unhandledrejection', (e) => log('promessa: ' + (e.reason && (e.reason.message || e.reason))));
 try {
+  const cv = document.createElement('canvas'); log('webgl2: ' + !!cv.getContext('webgl2') + ' webgl: ' + !!document.createElement('canvas').getContext('webgl'));
+  log('wasm: ' + (typeof WebAssembly));
   const base = new URL('vendor/mediapipe-face-detection/', document.baseURI).href;
   await new Promise((ok, f) => { const s = document.createElement('script'); s.src = base + 'face_detection.js'; s.onload = ok; s.onerror = f; document.head.append(s); });
   log('script ok: ' + typeof window.FaceDetection);
