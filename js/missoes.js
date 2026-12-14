@@ -5,12 +5,12 @@
 
 import {
   mensagemAmigavel, temaMissao, iconeMissao, EXIGE_MISSAO, estrelas, quemCurtiu, numeroCurto, progressoNivel, fraseNovidade,
-} from './api.js?v=7';
+} from './api.js?v=8';
 import {
   h, limpar, avatar, carregando, aviso, dialogo, confirmar, tempoRelativo,
-} from './ui.js?v=7';
-import { tocar, tremer } from './efeitos.js?v=7';
-import { premioMissao, textoDracmas, tocar as tocarImersao } from './imersao.js?v=7';
+} from './ui.js?v=8';
+import { tocar, tremer } from './efeitos.js?v=8';
+import { premioMissao, textoDracmas, tocar as tocarImersao } from './imersao.js?v=8';
 
 const ABAS = [
   ['disponiveis', 'Disponíveis'],

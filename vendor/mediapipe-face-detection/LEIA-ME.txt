@@ -1,0 +1,3 @@
+MediaPipe Face Detection 0.4.1646425229 (pacote npm @mediapipe/face_detection, Google, licença Apache 2.0).
+Copiado aqui para o rosto ser reconhecido no próprio aparelho, sem depender de outro site.
+Usado só pela tela "Símbolo divino na câmera" (js/simbolo.js). A imagem da câmera não sai do aparelho.

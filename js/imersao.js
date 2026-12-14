@@ -4,11 +4,11 @@
 // Mesmo servidor e mesmas funções do app Android (core/Imersao.kt). Imagens são fotos
 // pintadas para o app (WebP), sem desenho vetorial.
 
-import { ErroServidor, mensagemAmigavel, DEUSES } from './api.js?v=7';
+import { ErroServidor, mensagemAmigavel, DEUSES } from './api.js?v=8';
 import {
   h, limpar, botaoIcone, avatar, carregando, aviso, horaSo, avisoRapido, dialogo, confirmar, campo, CORES, aoSegurar,
-} from './ui.js?v=7';
-import { tocar as tocarBase, tremer, Preferencias, interruptor } from './efeitos.js?v=7';
+} from './ui.js?v=8';
+import { tocar as tocarBase, tremer, Preferencias, interruptor } from './efeitos.js?v=8';
 
 // ---------------------------------------------------------------- Tabelas (iguais ao app)
 

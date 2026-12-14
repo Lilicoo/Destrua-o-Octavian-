@@ -5,28 +5,29 @@ import {
   Supabase, criarRepos, mensagemAmigavel, ConfirmeEmail, SessaoExpirada,
   LADOS, DEUSES, totalComentarios, reacaoDe, resumoReacoes, Marcacoes, normalizarTipo, LIMITE_BYTES,
   totalRts, rtDe, chaveLista, momento, problemaNoPost, tituloDivindade,
-} from './api.js?v=7';
+} from './api.js?v=8';
 import {
   h, limpar, icone, botaoIcone, avatar, seloLado, descricaoProgenitor, carregando, aviso, tempoRelativo,
   dialogo, confirmar, verImagem, avisoRapido, campo, crescer, escolherArquivo, prepararImagem,
   recorteQuadrado, corDoLado, comAlfa, CORES, aoSegurar, menuAcoes, copiarTexto,
-} from './ui.js?v=7';
-import { telaChat } from './chat.js?v=7';
-import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=7';
-import { iniciarCronos } from './cronos.js?v=7';
+} from './ui.js?v=8';
+import { telaChat } from './chat.js?v=8';
+import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=8';
+import { iniciarCronos } from './cronos.js?v=8';
 import {
   criarImersao, ceuDoAcampamento, iniciarImersao, telaMapa, telaLugar, telaPainelAcampamento,
   temaChale, dracmasNoPerfil, painelImersao,
-} from './imersao.js?v=7';
+} from './imersao.js?v=8';
 import {
   abaMissoes, cartaoMissaoNoPost, celebrar, seloMissao, linhaTorcida, comentarioTorcida, fasNoPerfil,
-} from './missoes.js?v=7';
+} from './missoes.js?v=8';
 import {
   tocar, tremer, ceuEstrelado, textoRico, aoTocarDuas, coracaoPulando, compartilhar, esqueletoFeed,
   interruptor, Preferencias, trovao,
-} from './efeitos.js?v=7';
+} from './efeitos.js?v=8';
+import { telaSimbolo } from './simbolo.js?v=8';
 
-export const VERSAO = '1.16';
+export const VERSAO = '1.18';
 const SERVIDOR = 'https://fpkwybioawkvqxokygch.supabase.co';
 const CHAVE = 'sb_publishable_KeZAL9zM4pxfUW2yflmPDg_3gFvAEa4';
 const EMOJIS_REACAO = ['❤️', '😂', '😮', '😢', '😡', '🔥', '⚡', '👍'];
@@ -136,7 +137,7 @@ function novoContexto() {
   return ctx;
 }
 
-const PRECISA_ATIVO = new Set(['feed', 'campistas', 'missoes', 'mensagens', 'eu', 'post', 'perfil', 'chat', 'elenco', 'mapa', 'lugar', 'acampamento']);
+const PRECISA_ATIVO = new Set(['feed', 'campistas', 'missoes', 'mensagens', 'eu', 'post', 'perfil', 'chat', 'elenco', 'mapa', 'lugar', 'acampamento', 'simbolo']);
 
 function mostrar() {
   if (telaAtual) telaAtual.encerrar();
@@ -169,6 +170,7 @@ function mostrar() {
     case 'mapa': return telaMapa(app, ctx);
     case 'lugar': return r[1] ? telaLugar(app, ctx, r[1]) : ir('mapa', true);
     case 'acampamento': return telaPainelAcampamento(app, ctx);
+    case 'simbolo': return telaDoSimbolo(ctx, r[1]);
     default: return ir('feed', true);
   }
 }
@@ -769,6 +771,7 @@ function telaPrincipal(ctx, aba) {
   const topo = barraTopo({
     titulo, ouro: aba === 'feed', centro: true,
     direita: h('div', { class: 'grupo-topo' },
+      h('button', { type: 'button', class: 'botao-icone simbolo-botao', 'aria-label': 'Ver meu símbolo divino na câmera', texto: '✨', onclick: () => { tocar('clique'); ir(`simbolo/${ativo.id}`); } }),
       h('button', { type: 'button', class: 'botao-icone mapa-topo', 'aria-label': 'Mapa do acampamento', texto: '🗺️', onclick: () => { tocar('clique'); ir('mapa'); } }),
       h('button', { type: 'button', class: 'botao-icone', 'aria-label': 'Trocar personagem', onclick: () => ir('escolher') },
         avatar(ativo.foto_url, ativo.nome, ativo.lado, 34))),
@@ -969,6 +972,22 @@ function abaConversas(ctx, area, aoContar) {
 
 // ---------------------------------------------------------------- Perfil
 
+/** 1.18: símbolo divino na câmera da frente. */
+async function telaDoSimbolo(ctx, id) {
+  const ativo = estado.ativo;
+  let p = !id || (ativo && id === ativo.id) ? ativo : null;
+  if (!p) {
+    limpar(app, h('div', { class: 'tela' }, barraTopo({ titulo: 'Símbolo divino', voltar: () => voltar('feed') }), carregando()));
+    try { p = await repos.personagens.porId(id); } catch (e) {
+      if (ctx.viva) limpar(app, h('div', { class: 'tela' }, barraTopo({ titulo: 'Símbolo divino', voltar: () => voltar('feed') }), aviso('Não deu para abrir', erroTexto(e))));
+      return;
+    }
+    if (!ctx.viva) return;
+    if (!p) { limpar(app, h('div', { class: 'tela' }, barraTopo({ titulo: 'Símbolo divino', voltar: () => voltar('feed') }), aviso('Não deu para abrir', 'Esse personagem não existe mais.'))); return; }
+  }
+  telaSimbolo(app, ctx, { personagem: p, divindade: deusDe(p.id) });
+}
+
 function telaPerfil(ctx, id) {
   const raiz = h('div', { class: 'tela' });
   const area = h('div', { class: 'area-com-fab' });
@@ -1043,6 +1062,8 @@ function perfilConteudo(ctx, area, id, abaEu) {
             meu || estado.mestre ? h('button', { type: 'button', class: 'botao contorno', onclick: () => ir(`personagem/editar/${p.id}`) }, icone('lapis'), 'Editar') : null,
             !meu && ativo ? h('button', { type: 'button', class: 'botao mar', onclick: () => ir(`chat/${p.id}`) }, icone('email'), 'Mensagem de Íris') : null),
           erroRede,
+          meu ? h('div', { class: 'botoes', style: { marginTop: '10px' } },
+            h('button', { type: 'button', class: 'botao contorno', texto: '✨ Ver meu símbolo na câmera', onclick: () => { tocar('clique'); ir(`simbolo/${p.id}`); } })) : null,
           deus && !meu && ativo ? h('div', { class: 'botoes', style: { marginTop: '10px' } }, botaoSilenciar) : null,
           erroDivino,
           meu ? cartaoTitular(ctx, p) : null,
