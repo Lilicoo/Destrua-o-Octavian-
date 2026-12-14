@@ -18,9 +18,10 @@ try {
       const t0 = performance.now();
       const fd = await FaceDetector.createFromOptions(fs, { baseOptions: { modelAssetPath: base + 'blaze_face_short_range.tflite', delegate }, runningMode: 'IMAGE', minDetectionConfidence: 0.5 });
       log(delegate + ': criado em ' + Math.round(performance.now() - t0) + ' ms');
-      const r = fd.detect(img);
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const g2 = cv.getContext('2d'); g2.drawImage(img, 0, 0); const dados = g2.getImageData(0, 0, 256, 256);
+      let r; try { r = fd.detect(img); log(delegate + ': imagem direta ok'); } catch (e) { log(delegate + ': imagem direta falhou: ' + e.message); r = fd.detect(dados); log(delegate + ': ImageData ok'); }
       log(delegate + ': rostos ' + r.detections.length + ' ' + JSON.stringify(r.detections.map((d) => [d.boundingBox, d.keypoints.slice(0, 2)])));
-      const t1 = performance.now(); for (let i = 0; i < 10; i += 1) fd.detect(img); log(delegate + ': 10 detecções ' + Math.round(performance.now() - t1) + ' ms');
+      const t1 = performance.now(); for (let i = 0; i < 10; i += 1) fd.detect(dados); log(delegate + ': 10 detecções ' + Math.round(performance.now() - t1) + ' ms');
       if (r.detections.length) {
         const c = document.getElementById('c'); const g = c.getContext('2d'); g.drawImage(img, 0, 0, 512, 512);
         const k = 512 / 256; const b = r.detections[0].boundingBox; const kp = r.detections[0].keypoints;
