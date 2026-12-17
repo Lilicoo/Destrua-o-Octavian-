@@ -26,8 +26,9 @@ import {
   interruptor, Preferencias, trovao,
 } from './efeitos.js?v=8';
 import { telaSimbolo } from './simbolo.js?v=8';
+import { telaArvore } from './arvore.js?v=8';
 
-export const VERSAO = '1.18';
+export const VERSAO = '1.24';
 const SERVIDOR = 'https://fpkwybioawkvqxokygch.supabase.co';
 const CHAVE = 'sb_publishable_KeZAL9zM4pxfUW2yflmPDg_3gFvAEa4';
 const EMOJIS_REACAO = ['❤️', '😂', '😮', '😢', '😡', '🔥', '⚡', '👍'];
@@ -137,7 +138,7 @@ function novoContexto() {
   return ctx;
 }
 
-const PRECISA_ATIVO = new Set(['feed', 'campistas', 'missoes', 'mensagens', 'eu', 'post', 'perfil', 'chat', 'elenco', 'mapa', 'lugar', 'acampamento', 'simbolo']);
+const PRECISA_ATIVO = new Set(['feed', 'campistas', 'missoes', 'mensagens', 'eu', 'post', 'perfil', 'chat', 'elenco', 'mapa', 'lugar', 'acampamento', 'simbolo', 'arvore']);
 
 function mostrar() {
   if (telaAtual) telaAtual.encerrar();
@@ -171,6 +172,7 @@ function mostrar() {
     case 'lugar': return r[1] ? telaLugar(app, ctx, r[1]) : ir('mapa', true);
     case 'acampamento': return telaPainelAcampamento(app, ctx);
     case 'simbolo': return telaDoSimbolo(ctx, r[1]);
+    case 'arvore': return r[1] ? telaArvore(app, ctx, r[1]) : ir('eu', true); // 1.24
     default: return ir('feed', true);
   }
 }
@@ -1062,6 +1064,8 @@ function perfilConteudo(ctx, area, id, abaEu) {
             meu || estado.mestre ? h('button', { type: 'button', class: 'botao contorno', onclick: () => ir(`personagem/editar/${p.id}`) }, icone('lapis'), 'Editar') : null,
             !meu && ativo ? h('button', { type: 'button', class: 'botao mar', onclick: () => ir(`chat/${p.id}`) }, icone('email'), 'Mensagem de Íris') : null),
           erroRede,
+          meu ? h('div', { class: 'botoes', style: { marginTop: '10px' } },
+            h('button', { type: 'button', class: 'botao contorno', texto: '⭐ Árvore de habilidades', onclick: () => { tocar('clique'); ir(`arvore/${p.id}`); } })) : null,
           meu ? h('div', { class: 'botoes', style: { marginTop: '10px' } },
             h('button', { type: 'button', class: 'botao contorno', texto: '✨ Ver meu símbolo na câmera', onclick: () => { tocar('clique'); ir(`simbolo/${p.id}`); } })) : null,
           deus && !meu && ativo ? h('div', { class: 'botoes', style: { marginTop: '10px' } }, botaoSilenciar) : null,
