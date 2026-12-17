@@ -1012,3 +1012,14 @@ body[data-efeitos="reduzidos"] .camada-clima.camada_chuva { animation-duration: 
 .arv-fala.hab { color: #7CFF6B; }
 .arv-seta { position: absolute; right: 12px; bottom: 6px; color: #8A8AA0; font-size: 10px; }
 .arv-erro { padding: 32px; text-align: center; }
+
+/* Íris 1.25: a Lira de Apolo (nível 2) */
+.arv-lira-lista { overflow-y: auto; flex: 1; min-height: 0; padding-bottom: 8px; }
+.arv-lira-escolha { margin: 14px 0 8px; }
+.arv-musica { display: block; width: 100%; }
+.arv-lira-resultado { margin-top: 14px; padding: 12px; border: 2px solid rgba(124, 255, 107, .6); display: grid; gap: 4px; }
+.arv-grande-pixel { font-size: 15px; color: #fff; }
+.arv-vermelho { color: #E8343C; font-size: 12px; }
+.arv-lira-placar { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 16px 6px; }
+.arv-lira-placar .direita { text-align: right; }
+.arv-lira-contagem { padding: 10px; text-align: center; font-size: 11px; color: #CFD3DA; white-space: pre; }

@@ -26,9 +26,9 @@ import {
   interruptor, Preferencias, trovao,
 } from './efeitos.js?v=8';
 import { telaSimbolo } from './simbolo.js?v=8';
-import { telaArvore } from './arvore.js?v=8';
+import { telaArvore } from './arvore.js?v=9';
 
-export const VERSAO = '1.24';
+export const VERSAO = '1.25';
 const SERVIDOR = 'https://fpkwybioawkvqxokygch.supabase.co';
 const CHAVE = 'sb_publishable_KeZAL9zM4pxfUW2yflmPDg_3gFvAEa4';
 const EMOJIS_REACAO = ['❤️', '😂', '😮', '😢', '😡', '🔥', '⚡', '👍'];
