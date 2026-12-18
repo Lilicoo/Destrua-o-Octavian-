@@ -25,7 +25,7 @@ button{cursor:pointer;border:0;background:none}
 @keyframes corre{to{transform:translateX(-50%)}}
 
 main{max-width:560px;margin:0 auto;padding:8px 18px 24px}
-.tela{animation:surge .35s ease both}
+.tela{animation:surge .35s ease both;scroll-margin-top:140px}
 @keyframes surge{from{opacity:0;transform:translateY(10px)}}
 
 h1,.titulo{font:900 clamp(36px,11vw,56px)/.98 Unbounded;letter-spacing:-.03em;text-transform:uppercase;margin:22px 0 16px}

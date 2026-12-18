@@ -1,5 +1,5 @@
-import { DEUSES, PERGUNTAS } from './dados.js?v=6';
-import { calcular } from './calculo.js?v=6';
+import { DEUSES, PERGUNTAS } from './dados.js?v=7';
+import { calcular } from './calculo.js?v=7';
 
 const $ = s => document.querySelector(s);
 const CHAVE = 'msab-teste-v1';
