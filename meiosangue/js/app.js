@@ -1,5 +1,5 @@
-import { DEUSES, PERGUNTAS } from './dados.js?v=5';
-import { calcular } from './calculo.js?v=5';
+import { DEUSES, PERGUNTAS } from './dados.js?v=6';
+import { calcular } from './calculo.js?v=6';
 
 const $ = s => document.querySelector(s);
 const CHAVE = 'msab-teste-v1';
@@ -213,6 +213,7 @@ async function gerarCard(d, pct) {
   g.fillStyle = '#fffdf8'; caminho(g, x, y, w, h, 30); g.fill();
   const ah = 640;
   g.save(); caminho(g, x, y, w, h, 30); g.clip();
+  g.beginPath(); g.rect(x, y, w, ah); g.clip();
   g.fillStyle = d.cores[0]; g.fillRect(x, y, w, ah);
   const img = await carregarImg(d.arte);
   if (simb(d)) {
@@ -222,8 +223,8 @@ async function gerarCard(d, pct) {
     const iw = img.width * esc, ih = img.height * esc;
     g.drawImage(img, x + (w - iw) / 2, y, iw, ih);
   }
-  g.fillStyle = TINTA; g.fillRect(x, y + ah, w, 7);
   g.restore();
+  g.fillStyle = TINTA; g.fillRect(x, y + ah, w, 7);
   g.lineWidth = 8; g.strokeStyle = TINTA; caminho(g, x, y, w, h, 30); g.stroke();
 
   // etiqueta do chalé

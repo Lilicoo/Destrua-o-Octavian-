@@ -3,7 +3,7 @@
 // mais perguntas, a pontuação de cada deus é dividida pelo máximo que ele poderia
 // ter feito nas perguntas respondidas. Um pequeno amortecedor (K) evita que um deus
 // que apareceu pouco chegue a 100% por acaso.
-import { DEUSES, PERGUNTAS, PALAVRAS } from './dados.js?v=5';
+import { DEUSES, PERGUNTAS, PALAVRAS } from './dados.js?v=6';
 
 export const K = 10;
 

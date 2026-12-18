@@ -117,7 +117,7 @@ input:focus,textarea:focus{background:#fff;box-shadow:3px 3px 0 var(--laranja)}
 .linha-af em{font-style:normal;text-align:right}
 .res-botoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
 .res-botoes .botao{width:100%;font-size:12px;padding:14px 8px}
-.res-botoes .largo{grid-column:1/-1}
+.res-botoes .largo,.res-botoes #baixar:nth-last-child(2){grid-column:1/-1}
 .credito{font-size:11px;color:var(--fraco);margin-top:14px}
 
 /* deuses */
