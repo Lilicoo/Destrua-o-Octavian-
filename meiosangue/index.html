@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meio-Sangue Alerta Brasil · Teste do parente divino</title>
+<meta name="description" content="Descubra seu parente divino no universo de Percy Jackson com 35 perguntas. Comunidade Meio-Sangue Alerta Brasil.">
+<meta name="theme-color" content="#07080d">
+<meta property="og:title" content="Meio-Sangue Alerta Brasil">
+<meta property="og:description" content="35 perguntas para descobrir quem é o seu parente divino.">
+<meta property="og:image" content="img/zeus.webp">
+<link rel="preload" href="fontes/unbounded-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="fundo" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="topo">
+  <a href="#inicio" class="marca"><span class="ponto"></span>Meio-Sangue<b>Alerta Brasil</b></a>
+</header>
+
+<main>
+  <!-- INÍCIO -->
+  <section id="inicio" class="tela">
+    <p class="selo">Comunidade desde 2023</p>
+    <h1>Quem é o seu<br><em>parente divino?</em></h1>
+    <p class="sub">35 perguntas sobre como você pensa, sente e reage. Nada de "gosta do mar, é Poseidon". O resultado sai de um cálculo que compara você com os 18 deuses que têm filhos nos livros e na série.</p>
+    <a href="#teste" class="botao grande">Começar o teste</a>
+    <p class="mini">Leva uns 7 minutos. Seu progresso fica salvo.</p>
+
+    <div class="faixa" id="faixa"></div>
+
+    <div class="blocos">
+      <div class="bloco"><b>35</b><span>perguntas de múltipla escolha, com a opção de escrever a sua resposta</span></div>
+      <div class="bloco"><b>18</b><span>deuses com filhos reconhecidos nos livros de Rick Riordan e na série</span></div>
+      <div class="bloco"><b>%</b><span>afinidade calculada com cada deus, não só o primeiro lugar</span></div>
+    </div>
+  </section>
+
+  <!-- TESTE -->
+  <section id="teste" class="tela" hidden>
+    <div id="inicioTeste" class="cartao entrada">
+      <h2>Antes de começar</h2>
+      <p class="sub">Seu nome vai no card do resultado. É opcional.</p>
+      <label class="campo"><span>Seu nome ou o do personagem</span><input id="nome" maxlength="28" autocomplete="nickname" placeholder="Ex.: Lia Andrade"></label>
+      <div class="chips" id="genero" role="radiogroup" aria-label="Como você quer ser chamado no resultado">
+        <button type="button" data-g="m" role="radio">Filho</button>
+        <button type="button" data-g="f" role="radio">Filha</button>
+        <button type="button" data-g="n" role="radio">Filhe</button>
+      </div>
+      <button class="botao grande" id="comecar">Começar</button>
+      <p class="mini">Responda pelo que você faz de verdade, não pelo que gostaria de fazer.</p>
+    </div>
+
+    <div id="quiz" hidden>
+      <div class="progresso"><div><i id="barra"></i></div><span id="contador">01/35</span></div>
+      <div class="cartao pergunta" id="cartaoPergunta">
+        <h2 id="textoPergunta"></h2>
+        <div class="opcoes" id="opcoes"></div>
+        <button type="button" class="opcao outro" id="botaoOutro"><span>Outro</span>Escrever a minha resposta</button>
+        <div class="escrever" id="escrever" hidden>
+          <textarea id="textoOutro" rows="3" maxlength="240" placeholder="Conte do seu jeito..."></textarea>
+          <button class="botao" id="confirmarOutro">Confirmar</button>
+        </div>
+      </div>
+      <div class="acoes">
+        <button class="linkbotao" id="voltar">Voltar</button>
+        <button class="linkbotao" id="pular">Pular esta</button>
+      </div>
+    </div>
+
+    <div id="resultado" hidden></div>
+  </section>
+
+  <!-- DEUSES -->
+  <section id="deuses" class="tela" hidden>
+    <h1 class="titulo">Os 18 deuses<br><em>do teste</em></h1>
+    <p class="sub">Só entram deuses que têm filhos semideuses nos livros ou na série. Por isso Hera, Ártemis e Héstia ficam de fora.</p>
+    <div class="grade" id="grade"></div>
+  </section>
+
+  <!-- SOBRE -->
+  <section id="sobre" class="tela" hidden>
+    <h1 class="titulo">Sobre a<br><em>Meio-Sangue</em></h1>
+    <div class="cartao texto">
+      <p>A <b>Meio-Sangue Alerta Brasil</b> é uma comunidade de fãs de Percy Jackson e de todo o universo de Rick Riordan, ativa desde 2023.</p>
+      <h3>Como o resultado é calculado</h3>
+      <p>Cada resposta dá pontos de 1 a 3 para os deuses que combinam com aquela atitude. No fim, os pontos de cada deus são divididos pelo máximo que ele poderia ter feito nas perguntas que você respondeu, com um ajuste para que nenhum deus seja favorecido por aparecer mais vezes. Testamos o cálculo com 200 mil respostas aleatórias e cada deus sai entre 5% e 7% das vezes.</p>
+      <p>Quando você escreve a sua própria resposta, o site procura palavras ligadas a cada deus. Se não achar nenhuma, aquela pergunta simplesmente não entra na conta.</p>
+      <h3>Créditos das artes</h3>
+      <p>Artes de Poseidon, Deméter, Ares, Atena, Apolo, Hefesto e Afrodite: <b>Viktoria Ridzel (Viria)</b>, arte oficial licenciada para o site de Rick Riordan. Arte de Zeus: arte oficial do <b>Read Riordan</b> (Disney Hyperion). Símbolos dos outros deuses: Meio-Sangue Alerta Brasil.</p>
+      <p class="mini">Site de fãs, sem fins lucrativos. Percy Jackson e os Olimpianos pertence a Rick Riordan e Disney Hyperion.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="abas" aria-label="Seções">
+  <a href="#inicio" data-aba="inicio"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Início</a>
+  <a href="#teste" data-aba="teste"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Teste</a>
+  <a href="#deuses" data-aba="deuses"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>Deuses</a>
+  <a href="#sobre" data-aba="sobre"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5" stroke-linecap="round"/></svg>Sobre</a>
+</nav>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
