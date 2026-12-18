@@ -3,7 +3,7 @@
 // mais perguntas, a pontuação de cada deus é dividida pelo máximo que ele poderia
 // ter feito nas perguntas respondidas. Um pequeno amortecedor (K) evita que um deus
 // que apareceu pouco chegue a 100% por acaso.
-import { DEUSES, PERGUNTAS, PALAVRAS } from './dados.js?v=3';
+import { DEUSES, PERGUNTAS, PALAVRAS } from './dados.js?v=4';
 
 export const K = 10;
 
@@ -59,8 +59,10 @@ export function calcular(respostas) {
     return { deus: d, bruto: bruto[d.id], max: max[d.id], nota };
   });
   lista.sort((a, b) => b.nota - a.nota || b.bruto / (b.max || 1) - a.bruto / (a.max || 1) || b.bruto - a.bruto);
-  // Afinidade em %: escala a nota para o líder ficar entre 60 e 99
+  // Afinidade em %: o líder mostra a parte dos pontos possíveis que fez; os outros
+  // usam a mesma escala da nota, para a ordem dos números seguir a ordem do ranking
   const topo = lista[0].nota || 1;
-  for (const x of lista) x.pct = Math.round(Math.min(99, 100 * x.bruto / Math.max(1, x.max)));
+  const escala = 100 * (lista[0].max + K) / Math.max(1, lista[0].max);
+  for (const x of lista) x.pct = Math.round(Math.min(99, x.nota * escala));
   return { lista, usadas, topo };
 }
