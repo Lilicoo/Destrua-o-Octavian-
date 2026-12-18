@@ -118,6 +118,11 @@ $('#confirmarOutro').addEventListener('click', () => {
   if (!t) { $('#textoOutro').focus(); return; }
   responder({ outro: t });
 });
+addEventListener('keydown', e => {
+  if ($('#quiz').hidden || $('#teste').hidden || e.target.matches('input,textarea')) return;
+  const k = '1234'.indexOf(e.key) + 1 || 'abcd'.indexOf(e.key.toLowerCase()) + 1;
+  if (k) { const b = $('#opcoes').children[k - 1]; if (b) b.click(); }
+});
 $('#voltar').addEventListener('click', () => { if (estado.atual > 0) { estado.atual--; salvar(); desenharPergunta(); } });
 $('#pular').addEventListener('click', () => { estado.respostas[estado.atual] = null; salvar(); avancar(); });
 

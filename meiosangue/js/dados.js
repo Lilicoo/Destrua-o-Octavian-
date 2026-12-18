@@ -241,7 +241,7 @@ export const PERGUNTAS = [
 export const PALAVRAS = {
   zeus: ['lider', 'mand', 'ordem', 'control', 'autoridade', 'chefe', 'poder', 'respeito', 'orgulh', 'hierarquia'],
   poseidon: ['mar', 'onda', 'mare', 'liberdade', 'livre', 'lealdade', 'leal', 'instavel', 'humor', 'tempestade', 'proteg'],
-  hades: ['sozinh', 'solidao', 'escuro', 'sombra', 'morte', 'luto', 'isol', 'reservad', 'introvert', 'rancor', 'quiet'],
+  hades: ['sozinh', 'solidao', 'escuro', 'sombra', 'morte', 'luto', 'isol', 'reservad', 'introvert', 'rancor', 'quiet', 'silencio', 'observ'],
   demeter: ['cuid', 'plant', 'familia', 'mae', 'casa', 'raiz', 'paciencia', 'teim', 'nutr', 'natureza'],
   ares: ['briga', 'luta', 'raiva', 'treino', 'forca', 'confront', 'soco', 'guerra', 'adrenalina', 'enfrent'],
   atena: ['plano', 'planej', 'estrateg', 'logica', 'analis', 'pens', 'estud', 'racional', 'calcul', 'razao'],
@@ -251,7 +251,7 @@ export const PALAVRAS = {
   hermes: ['viaj', 'correr', 'rapid', 'esperto', 'astuc', 'mentir', 'jeitinho', 'brecha', 'fugir', 'adapt'],
   dionisio: ['festa', 'loucur', 'caos', 'beb', 'rebel', 'ironia', 'exager', 'dancar', 'regra', 'intens'],
   iris: ['paz', 'otimis', 'amizade', 'ajudar', 'uniao', 'gentil', 'acolh', 'conversa', 'esperanca', 'positiv'],
-  hipnos: ['dorm', 'sono', 'sonh', 'calma', 'preguica', 'descans', 'cama', 'tranquil', 'devagar', 'cochil'],
+  hipnos: ['dorm', 'sono', 'sonh', 'calm', 'preguica', 'descans', 'cama', 'tranquil', 'devagar', 'cochil'],
   nemesis: ['justica', 'injust', 'vingan', 'troco', 'karma', 'consequencia', 'equilibr', 'cobr', 'devolv', 'merec'],
   nice: ['venc', 'ganh', 'vitoria', 'compet', 'primeiro', 'campeao', 'meta', 'conquist', 'ambic', 'result'],
   hebe: ['recome', 'jovem', 'energia', 'leve', 'renov', 'animad', 'novo', 'disposic', 'alegr', 'renasc'],
