@@ -533,7 +533,7 @@ export function telaMapa(app, ctx) {
 // 1.26: passeio em 3D pelo acampamento, numa tela cheia por cima do app.
 function abrirAcampamento3D(ctx, lugares) {
   const quadro = h('iframe', {
-    src: 'acampamento3d/index.html?v=1', title: 'Acampamento em 3D', allow: 'fullscreen',
+    src: 'acampamento3d/index.html?v=130', title: 'Acampamento em 3D', allow: 'fullscreen',
     style: { display: 'block', width: '100%', height: '100%', border: '0', background: '#0B1026' },
   });
   const capa = h('div', {

@@ -6,95 +6,112 @@
 <meta name="theme-color" content="#0B1026">
 <title>Acampamento em 3D · Íris</title>
 <style>
-  :root { --papel: #f4e6c4; --ouro: #d8b56a; --fundo: rgba(22, 16, 10, 0.78); --borda: rgba(216, 181, 106, 0.45); }
+  :root { --papel: #f4e6c4; --ouro: #d8b56a; --fundo: rgba(22, 16, 10, 0.78); --borda: rgba(216, 181, 106, 0.45); --alto: 100%; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1026; color: var(--papel); font: 15px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; }
-  #cena { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1026; color: var(--papel); font: 15px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; position: fixed; inset: 0; }
   button { font: inherit; color: inherit; cursor: pointer; }
+  /* Tudo fica dentro de #ui, que tem a altura da parte visível da tela (medida pelo próprio script). */
+  #ui { position: fixed; left: 0; top: 0; width: 100%; height: var(--alto); overflow: hidden; }
+  #cena { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
   .chip { background: var(--fundo); border: 1px solid var(--borda); border-radius: 999px; padding: 8px 14px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); min-height: 40px; }
   .chip:active { transform: scale(0.96); }
-  #topo { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+  #topo { position: absolute; top: calc(env(safe-area-inset-top) + 10px); left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; pointer-events: none; z-index: 2; }
   #topo > * { pointer-events: auto; }
   #titulo { flex: 1; font: 600 17px Georgia, "Times New Roman", serif; text-shadow: 0 1px 4px rgba(0,0,0,0.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none !important; }
   #bt-voltar { width: 40px; padding: 0; font-size: 20px; }
-  #menu { position: fixed; top: calc(env(safe-area-inset-top) + 58px); right: 10px; display: none; flex-direction: column; gap: 6px; align-items: flex-end; }
+  #menu { position: absolute; top: calc(env(safe-area-inset-top) + 58px); right: 10px; display: none; flex-direction: column; gap: 6px; align-items: flex-end; z-index: 5; }
   #menu.aberto { display: flex; }
-  #mapa { position: fixed; right: 10px; top: calc(env(safe-area-inset-top) + 60px); width: min(42vw, 200px); border-radius: 12px; border: 2px solid var(--borda); box-shadow: 0 4px 16px rgba(0,0,0,0.45); background: #e8d9b0; touch-action: manipulation; }
-  #baixo { position: fixed; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 14px); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
-  #joystick { position: fixed; left: 18px; bottom: calc(env(safe-area-inset-bottom) + 20px); width: 132px; height: 132px; border-radius: 50%; background: rgba(22,16,10,0.32); border: 2px solid var(--borda); display: flex; align-items: center; justify-content: center; touch-action: none; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 1; }
+  #mapa { position: absolute; right: 10px; top: calc(env(safe-area-inset-top) + 60px); width: min(40vw, 190px); border-radius: 12px; border: 2px solid var(--borda); box-shadow: 0 4px 16px rgba(0,0,0,0.45); background: #e8d9b0; touch-action: manipulation; z-index: 1; }
+  #baixo { position: absolute; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 14px); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; z-index: 1; }
+  #joystick { position: absolute; left: 18px; bottom: calc(env(safe-area-inset-bottom) + 20px); width: 128px; height: 128px; border-radius: 50%; background: rgba(22,16,10,0.32); border: 2px solid var(--borda); display: flex; align-items: center; justify-content: center; touch-action: none; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 1; }
   #joystick.ativo { background: rgba(22,16,10,0.5); }
-  #pino { width: 58px; height: 58px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff6dc, #d8b56a); box-shadow: 0 3px 10px rgba(0,0,0,0.5); pointer-events: none; transition: transform 0.08s linear; }
+  #pino { width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff6dc, #d8b56a); box-shadow: 0 3px 10px rgba(0,0,0,0.5); pointer-events: none; transition: transform 0.08s linear; }
   #joystick.ativo #pino { transition: none; }
-  #cartao { position: fixed; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 60px); max-width: 460px; background: rgba(28, 20, 12, 0.92); border: 1px solid var(--borda); border-radius: 18px; padding: 14px 16px 12px; transform: translateY(calc(-100% - 140px)); transition: transform 0.25s ease, visibility 0.25s; visibility: hidden; z-index: 3; }
+  #cartao { position: absolute; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 60px); max-width: 460px; background: rgba(28, 20, 12, 0.94); border: 1px solid var(--borda); border-radius: 18px; padding: 14px 16px 12px; transform: translateY(calc(-100% - 140px)); transition: transform 0.25s ease, visibility 0.25s; visibility: hidden; z-index: 3; }
   #cartao.aberto { transform: none; visibility: visible; }
   #cartao h2 { margin: 0 34px 6px 0; font: 600 20px Georgia, serif; color: var(--papel); }
   #cartao p { margin: 0 0 10px; color: #e6d8b8; }
   #cartao-gente { color: var(--ouro) !important; font-weight: 600; }
   #bt-fechar-cartao { position: absolute; right: 8px; top: 8px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.08); font-size: 18px; }
   #bt-entrar { background: var(--ouro); color: #2a1d0c; border: 0; border-radius: 999px; padding: 10px 16px; font-weight: 700; }
-  #lista { position: fixed; inset: auto 10px calc(env(safe-area-inset-bottom) + 64px) 10px; max-width: 420px; max-height: 58vh; overflow: auto; background: rgba(28, 20, 12, 0.94); border: 1px solid var(--borda); border-radius: 18px; padding: 8px; display: none; z-index: 2; }
+  #lista { position: absolute; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 60px); bottom: calc(env(safe-area-inset-bottom) + 14px); max-width: 420px; overflow: auto; background: rgba(28, 20, 12, 0.96); border: 1px solid var(--borda); border-radius: 18px; padding: 8px; display: none; z-index: 4; }
   #lista.aberta { display: block; }
-  #lista h3 { margin: 6px 8px 8px; font: 600 15px Georgia, serif; color: var(--ouro); }
+  #lista h3 { margin: 6px 8px 8px; font: 600 15px Georgia, serif; color: var(--ouro); display: flex; justify-content: space-between; align-items: center; }
   #lista-itens { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .item { text-align: left; background: rgba(255,255,255,0.06); border: 1px solid rgba(216,181,106,0.2); border-radius: 12px; padding: 10px; }
   .item.pequeno { font-size: 13px; padding: 7px 10px; opacity: 0.9; }
-  #dica { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); background: var(--fundo); border: 1px solid var(--borda); border-radius: 16px; padding: 14px 18px; text-align: center; pointer-events: none; max-width: 80vw; }
+  .fechar { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.08); font-size: 18px; color: var(--papel); }
+  #dica { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); background: var(--fundo); border: 1px solid var(--borda); border-radius: 16px; padding: 14px 18px; text-align: center; pointer-events: none; width: min(84vw, 340px); z-index: 2; }
   #dica b { color: var(--ouro); }
-  #aviso { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 64px); transform: translate(-50%, -10px); background: var(--fundo); border-radius: 999px; padding: 8px 14px; opacity: 0; transition: 0.2s; pointer-events: none; }
+  #aviso { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 64px); transform: translate(-50%, -10px); background: var(--fundo); border-radius: 999px; padding: 8px 14px; opacity: 0; transition: 0.2s; pointer-events: none; z-index: 6; white-space: nowrap; }
   #aviso.on { opacity: 1; transform: translate(-50%, 0); }
-  #fade { position: fixed; inset: 0; background: #0b1026; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 4; }
+  #fade { position: absolute; inset: 0; background: #0b1026; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 7; }
   #fade.on { opacity: 1; }
-  #carregando { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: radial-gradient(circle at 50% 40%, #1d2a52, #0b1026 70%); z-index: 5; text-align: center; padding: 24px; }
+  #carregando { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: radial-gradient(circle at 50% 40%, #1d2a52, #0b1026 70%); z-index: 8; text-align: center; padding: 24px; }
   #carregando[hidden] { display: none; }
   .girando { width: 38px; height: 38px; border: 3px solid rgba(216,181,106,0.25); border-top-color: var(--ouro); border-radius: 50%; animation: gira 0.9s linear infinite; }
   @keyframes gira { to { transform: rotate(360deg); } }
   .suave { color: #b9ab8c; font-size: 13px; }
-  #editor { position: fixed; left: 0; right: 0; bottom: 0; max-height: 50vh; overflow: auto; background: rgba(24, 17, 10, 0.95); border-top: 1px solid var(--borda); border-radius: 20px 20px 0 0; padding: 14px 14px calc(env(safe-area-inset-bottom) + 14px); z-index: 4; }
-  #editor h3 { margin: 0 0 10px; font: 600 18px Georgia, serif; display: flex; align-items: center; justify-content: space-between; }
+  /* editor do avatar: altura em pixels, presa no fundo da área visível */
+  #editor { position: absolute; left: 0; right: 0; bottom: 0; height: var(--editor, 300px); display: flex; flex-direction: column; background: rgba(24, 17, 10, 0.97); border-top: 1px solid var(--borda); border-radius: 20px 20px 0 0; padding: 12px 14px calc(env(safe-area-inset-bottom) + 10px); z-index: 4; box-shadow: 0 -8px 24px rgba(0,0,0,0.4); }
+  #editor .cabeca-ed { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex: none; }
+  #editor .cabeca-ed h3 { margin: 0; font: 600 18px Georgia, serif; }
+  #editor .cabeca-ed span { font-size: 12px; color: #b9ab8c; }
+  #bt-pronto { background: var(--ouro); color: #2a1d0c; border: 0; border-radius: 999px; padding: 9px 18px; font-weight: 700; font-size: 15px; flex: none; }
+  #abas-ed { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; flex: none; scrollbar-width: none; }
+  #abas-ed::-webkit-scrollbar { display: none; }
+  .aba-ed { flex: none; background: transparent; border: 1px solid rgba(216,181,106,0.35); border-radius: 999px; padding: 7px 14px; font-size: 14px; color: #e6d8b8; }
+  .aba-ed.sel { background: rgba(216,181,106,0.18); border-color: var(--ouro); color: var(--papel); font-weight: 700; }
+  #editor-grupos { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
   .grupo-ed { margin-bottom: 12px; }
   .grupo-ed b { display: block; font-size: 13px; color: var(--ouro); margin-bottom: 6px; font-weight: 600; }
-  .opcoes { display: flex; flex-wrap: wrap; gap: 6px; }
-  .opcao { background: rgba(255,255,255,0.07); border: 1px solid rgba(216,181,106,0.25); border-radius: 999px; padding: 7px 12px; font-size: 14px; }
+  .opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opcao { background: rgba(255,255,255,0.07); border: 1px solid rgba(216,181,106,0.25); border-radius: 999px; padding: 8px 13px; font-size: 14px; min-height: 38px; }
   .opcao.sel { background: var(--ouro); color: #2a1d0c; border-color: var(--ouro); font-weight: 700; }
-  .cor { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); padding: 0; }
-  .cor.sel { border: 3px solid var(--ouro); box-shadow: 0 0 0 2px #2a1d0c inset; }
-  #bt-pronto { background: var(--ouro); color: #2a1d0c; border: 0; border-radius: 999px; padding: 8px 16px; font-weight: 700; font-size: 15px; }
+  .cor { width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); padding: 0; }
+  .cor.sel { border: 3px solid var(--ouro); box-shadow: 0 0 0 3px #2a1d0c inset; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<canvas id="cena"></canvas>
-<div id="topo">
-  <button id="bt-voltar" class="chip" aria-label="Voltar">‹</button>
-  <div id="titulo">Acampamento</div>
-  <button id="bt-mais" class="chip" aria-label="Opções">•••</button>
+<div id="ui">
+  <canvas id="cena"></canvas>
+  <div id="topo">
+    <button id="bt-voltar" class="chip" aria-label="Voltar">‹</button>
+    <div id="titulo">Acampamento</div>
+    <button id="bt-mais" class="chip" aria-label="Opções">•••</button>
+  </div>
+  <div id="menu">
+    <button id="bt-mundo" class="chip">Ir ao Júpiter</button>
+    <button id="bt-visao" class="chip">Visão</button>
+    <button id="bt-hora" class="chip">Hora: agora</button>
+    <button id="bt-qualidade" class="chip">Qualidade</button>
+  </div>
+  <canvas id="mapa" hidden></canvas>
+  <div id="joystick" aria-label="Joystick para andar"><div id="pino"></div></div>
+  <div id="baixo">
+    <button id="bt-avatar" class="chip">Avatar</button>
+    <button id="bt-lugares" class="chip">Lugares</button>
+    <button id="bt-mapa" class="chip">Mapa</button>
+  </div>
+  <div id="lista"><h3>Ir para <button class="fechar" id="bt-fechar-lista" aria-label="Fechar">×</button></h3><div id="lista-itens"></div></div>
+  <div id="cartao">
+    <button id="bt-fechar-cartao" aria-label="Fechar">×</button>
+    <h2 id="cartao-nome"></h2>
+    <p id="cartao-texto"></p>
+    <p id="cartao-gente" hidden></p>
+    <button id="bt-entrar" hidden>Entrar e conversar</button>
+  </div>
+  <div id="editor" hidden>
+    <div class="cabeca-ed"><div><h3>Seu campista</h3><span>Arraste a tela para girar</span></div><button id="bt-pronto">Pronto</button></div>
+    <div id="abas-ed"></div>
+    <div id="editor-grupos"></div>
+  </div>
+  <div id="dica" hidden><b>Joystick</b> para andar (no fim dele, corre).<br><b>Arraste a tela</b> para girar a câmera.<br><b>Toque no chão</b> ou numa seta para ir até lá.<br><b>Toque num prédio</b> para saber o que é.</div>
+  <div id="aviso"></div>
+  <div id="fade"></div>
+  <div id="carregando"><div class="girando"></div><p id="carregando-texto">Montando o acampamento…</p></div>
 </div>
-<div id="menu">
-  <button id="bt-mundo" class="chip">Ir ao Júpiter</button>
-  <button id="bt-visao" class="chip">Visão</button>
-  <button id="bt-hora" class="chip">Hora: agora</button>
-  <button id="bt-qualidade" class="chip">Qualidade</button>
-</div>
-<canvas id="mapa" hidden></canvas>
-<div id="joystick" aria-label="Joystick para andar"><div id="pino"></div></div>
-<div id="baixo">
-  <button id="bt-avatar" class="chip">Avatar</button>
-  <button id="bt-lugares" class="chip">Lugares</button>
-  <button id="bt-mapa" class="chip">Mapa</button>
-</div>
-<div id="lista"><h3>Ir para</h3><div id="lista-itens"></div></div>
-<div id="cartao">
-  <button id="bt-fechar-cartao" aria-label="Fechar">×</button>
-  <h2 id="cartao-nome"></h2>
-  <p id="cartao-texto"></p>
-  <p id="cartao-gente" hidden></p>
-  <button id="bt-entrar" hidden>Entrar e conversar</button>
-</div>
-<div id="dica" hidden><b>Joystick</b> para andar (no fim dele, corre).<br><b>Arraste a tela</b> para girar a câmera.<br><b>Toque no chão</b> ou numa seta para ir até lá.<br><b>Toque num prédio</b> para saber o que é.</div>
-<div id="editor" hidden><h3>Seu campista <button id="bt-pronto">Pronto</button></h3><div id="editor-grupos"></div></div>
-<div id="aviso"></div>
-<div id="fade"></div>
-<div id="carregando"><div class="girando"></div><p id="carregando-texto">Montando o acampamento…</p></div>
-<script src="acampamento3d.js?v=129"></script>
+<script src="acampamento3d.js?v=130"></script>
 </body>
 </html>

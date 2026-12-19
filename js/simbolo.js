@@ -5,7 +5,7 @@
 
 import { DEUSES, INDEFINIDO } from './api.js?v=8';
 import { h, limpar, botaoIcone, carregando } from './ui.js?v=8';
-import { tocar } from './imersao.js?v=10';
+import { tocar } from './imersao.js?v=11';
 
 // ---------------------------------------------------------------- Símbolos
 

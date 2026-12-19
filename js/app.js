@@ -11,24 +11,24 @@ import {
   dialogo, confirmar, verImagem, avisoRapido, campo, crescer, escolherArquivo, prepararImagem,
   recorteQuadrado, corDoLado, comAlfa, CORES, aoSegurar, menuAcoes, copiarTexto,
 } from './ui.js?v=8';
-import { telaChat } from './chat.js?v=10';
+import { telaChat } from './chat.js?v=11';
 import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=8';
 import { iniciarCronos } from './cronos.js?v=8';
 import {
   criarImersao, ceuDoAcampamento, iniciarImersao, telaMapa, telaLugar, telaPainelAcampamento,
   temaChale, dracmasNoPerfil, painelImersao,
-} from './imersao.js?v=10';
+} from './imersao.js?v=11';
 import {
   abaMissoes, cartaoMissaoNoPost, celebrar, seloMissao, linhaTorcida, comentarioTorcida, fasNoPerfil,
-} from './missoes.js?v=10';
+} from './missoes.js?v=11';
 import {
   tocar, tremer, ceuEstrelado, textoRico, aoTocarDuas, coracaoPulando, compartilhar, esqueletoFeed,
   interruptor, Preferencias, trovao,
 } from './efeitos.js?v=8';
-import { telaSimbolo } from './simbolo.js?v=10';
+import { telaSimbolo } from './simbolo.js?v=11';
 import { telaArvore } from './arvore.js?v=9';
 
-export const VERSAO = '1.29';
+export const VERSAO = '1.30';
 const SERVIDOR = 'https://fpkwybioawkvqxokygch.supabase.co';
 const CHAVE = 'sb_publishable_KeZAL9zM4pxfUW2yflmPDg_3gFvAEa4';
 const EMOJIS_REACAO = ['❤️', '😂', '😮', '😢', '😡', '🔥', '⚡', '👍'];
