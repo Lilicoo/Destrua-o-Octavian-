@@ -28,7 +28,7 @@ import {
 import { telaSimbolo } from './simbolo.js?v=10';
 import { telaArvore } from './arvore.js?v=9';
 
-export const VERSAO = '1.26';
+export const VERSAO = '1.27';
 const SERVIDOR = 'https://fpkwybioawkvqxokygch.supabase.co';
 const CHAVE = 'sb_publishable_KeZAL9zM4pxfUW2yflmPDg_3gFvAEa4';
 const EMOJIS_REACAO = ['❤️', '😂', '😮', '😢', '😡', '🔥', '⚡', '👍'];

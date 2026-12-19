@@ -20,9 +20,13 @@
   #menu { position: fixed; top: calc(env(safe-area-inset-top) + 58px); right: 10px; display: none; flex-direction: column; gap: 6px; align-items: flex-end; }
   #menu.aberto { display: flex; }
   #mapa { position: fixed; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 70px); width: min(42vw, 200px); border-radius: 12px; border: 2px solid var(--borda); box-shadow: 0 4px 16px rgba(0,0,0,0.45); background: #e8d9b0; touch-action: manipulation; }
-  #baixo { position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 12px); display: flex; gap: 8px; justify-content: flex-start; }
-  #cartao { position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 12px); max-width: 460px; background: rgba(28, 20, 12, 0.92); border: 1px solid var(--borda); border-radius: 18px; padding: 14px 16px 12px; transform: translateY(130%); transition: transform 0.25s ease; z-index: 3; }
-  #cartao.aberto { transform: none; }
+  #baixo { position: fixed; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 12px); display: flex; gap: 8px; justify-content: flex-end; }
+  #joystick { position: fixed; left: 18px; bottom: calc(env(safe-area-inset-bottom) + 20px); width: 132px; height: 132px; border-radius: 50%; background: rgba(22,16,10,0.32); border: 2px solid var(--borda); display: flex; align-items: center; justify-content: center; touch-action: none; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 1; }
+  #joystick.ativo { background: rgba(22,16,10,0.5); }
+  #pino { width: 58px; height: 58px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff6dc, #d8b56a); box-shadow: 0 3px 10px rgba(0,0,0,0.5); pointer-events: none; transition: transform 0.08s linear; }
+  #joystick.ativo #pino { transition: none; }
+  #cartao { position: fixed; left: 10px; right: 10px; top: calc(env(safe-area-inset-top) + 60px); max-width: 460px; background: rgba(28, 20, 12, 0.92); border: 1px solid var(--borda); border-radius: 18px; padding: 14px 16px 12px; transform: translateY(calc(-100% - 140px)); transition: transform 0.25s ease, visibility 0.25s; visibility: hidden; z-index: 3; }
+  #cartao.aberto { transform: none; visibility: visible; }
   #cartao h2 { margin: 0 34px 6px 0; font: 600 20px Georgia, serif; color: var(--papel); }
   #cartao p { margin: 0 0 10px; color: #e6d8b8; }
   #cartao-gente { color: var(--ouro) !important; font-weight: 600; }
@@ -57,10 +61,12 @@
 </div>
 <div id="menu">
   <button id="bt-mundo" class="chip">Ir ao Júpiter</button>
+  <button id="bt-visao" class="chip">Visão</button>
   <button id="bt-hora" class="chip">Hora: agora</button>
   <button id="bt-qualidade" class="chip">Qualidade</button>
 </div>
 <canvas id="mapa" hidden></canvas>
+<div id="joystick" aria-label="Joystick para andar"><div id="pino"></div></div>
 <div id="baixo">
   <button id="bt-lugares" class="chip">Lugares</button>
   <button id="bt-mapa" class="chip">Mapa</button>
@@ -73,10 +79,10 @@
   <p id="cartao-gente" hidden></p>
   <button id="bt-entrar" hidden>Entrar e conversar</button>
 </div>
-<div id="dica" hidden><b>Arraste</b> para olhar em volta.<br><b>Toque no chão</b> ou numa seta para andar.<br><b>Toque num prédio</b> para saber o que é.</div>
+<div id="dica" hidden><b>Joystick</b> para andar (no fim dele, corre).<br><b>Arraste a tela</b> para girar a câmera.<br><b>Toque no chão</b> ou numa seta para ir até lá.<br><b>Toque num prédio</b> para saber o que é.</div>
 <div id="aviso"></div>
 <div id="fade"></div>
 <div id="carregando"><div class="girando"></div><p id="carregando-texto">Montando o acampamento…</p></div>
-<script src="acampamento3d.js"></script>
+<script src="acampamento3d.js?v=127"></script>
 </body>
 </html>
