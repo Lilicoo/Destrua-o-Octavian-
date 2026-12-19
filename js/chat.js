@@ -9,7 +9,7 @@ import {
 import { tocar, tremer, textoRico, rascunho, guardarRascunho, trovao } from './efeitos.js?v=8';
 import {
   ehIris, vestirConversa, efeitoIris, moedaComSaldo, CUSTO_IRIS, textoDracmas, erroImersao, tocar as tocarImersao,
-} from './imersao.js?v=8';
+} from './imersao.js?v=10';
 
 const MAX_SEGUNDOS = 300;
 

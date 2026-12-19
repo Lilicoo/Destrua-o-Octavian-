@@ -522,8 +522,34 @@ export function telaMapa(app, ctx) {
     }, h('span', { class: 'icone-clima', texto: iconeClima(l.clima) }),
     h('span', { class: 'cheio' }, h('b', { texto: l.nome }), h('div', { class: 'suave pequeno', texto: rotuloClima(l.clima) + (l.presentes > 0 ? ` · ${l.presentes} por aqui` : '') })),
     h('span', { class: 'ouro-texto', texto: '›' })));
-    limpar(rol, mapa, h('p', { class: 'suave pequeno', style: { padding: '12px 16px' }, texto: 'Toque num lugar para entrar, ver quem está lá e conversar.' }), ...linhas);
+    const botao3d = h('button', { type: 'button', class: 'linha-lugar', onclick: () => { tocarBase('clique'); abrirAcampamento3D(ctx, lugares); } },
+      h('span', { class: 'icone-clima', texto: '🧭' }),
+      h('span', { class: 'cheio' }, h('b', { texto: 'Andar pelo acampamento em 3D' }), h('div', { class: 'suave pequeno', texto: 'Ande pelos chalés, a arena, o lago e até o Acampamento Júpiter.' })),
+      h('span', { class: 'ouro-texto', texto: '›' }));
+    limpar(rol, botao3d, mapa, h('p', { class: 'suave pequeno', style: { padding: '12px 16px' }, texto: 'Toque num lugar para entrar, ver quem está lá e conversar.' }), ...linhas);
   }, true);
+}
+
+// 1.26: passeio em 3D pelo acampamento, numa tela cheia por cima do app.
+function abrirAcampamento3D(ctx, lugares) {
+  const quadro = h('iframe', {
+    src: 'acampamento3d/index.html?v=1', title: 'Acampamento em 3D', allow: 'fullscreen',
+    style: { display: 'block', width: '100%', height: '100%', border: '0', background: '#0B1026' },
+  });
+  const capa = h('div', {
+    style: { position: 'fixed', inset: '0', zIndex: '9999', background: '#0B1026', boxSizing: 'border-box', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' },
+  }, quadro);
+  const dados = (lugares || []).map((l) => ({ chave: l.chave, presentes: l.presentes || 0 }));
+  const fechar = () => { window.removeEventListener('message', ouvir); capa.remove(); };
+  function ouvir(ev) {
+    if (ev.source !== quadro.contentWindow || !ev.data) return;
+    const { iris3d, chave } = ev.data;
+    if (iris3d === 'pronto') quadro.contentWindow.postMessage({ iris3dLugares: dados }, '*');
+    else if (iris3d === 'voltar') fechar();
+    else if (iris3d === 'lugar' && typeof chave === 'string' && /^[a-z0-9-]{1,40}$/.test(chave)) { fechar(); ctx.ir(`lugar/${chave}`); }
+  }
+  window.addEventListener('message', ouvir);
+  document.body.append(capa);
 }
 
 export function telaLugar(app, ctx, chave) {

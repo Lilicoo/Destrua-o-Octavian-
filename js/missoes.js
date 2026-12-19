@@ -10,7 +10,7 @@ import {
   h, limpar, avatar, carregando, aviso, dialogo, confirmar, tempoRelativo,
 } from './ui.js?v=8';
 import { tocar, tremer } from './efeitos.js?v=8';
-import { premioMissao, textoDracmas, tocar as tocarImersao } from './imersao.js?v=8';
+import { premioMissao, textoDracmas, tocar as tocarImersao } from './imersao.js?v=10';
 
 const ABAS = [
   ['disponiveis', 'Disponíveis'],
