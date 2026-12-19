@@ -19,8 +19,8 @@
   #bt-voltar { width: 40px; padding: 0; font-size: 20px; }
   #menu { position: fixed; top: calc(env(safe-area-inset-top) + 58px); right: 10px; display: none; flex-direction: column; gap: 6px; align-items: flex-end; }
   #menu.aberto { display: flex; }
-  #mapa { position: fixed; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 70px); width: min(42vw, 200px); border-radius: 12px; border: 2px solid var(--borda); box-shadow: 0 4px 16px rgba(0,0,0,0.45); background: #e8d9b0; touch-action: manipulation; }
-  #baixo { position: fixed; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 12px); display: flex; gap: 8px; justify-content: flex-end; }
+  #mapa { position: fixed; right: 10px; top: calc(env(safe-area-inset-top) + 60px); width: min(42vw, 200px); border-radius: 12px; border: 2px solid var(--borda); box-shadow: 0 4px 16px rgba(0,0,0,0.45); background: #e8d9b0; touch-action: manipulation; }
+  #baixo { position: fixed; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 14px); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
   #joystick { position: fixed; left: 18px; bottom: calc(env(safe-area-inset-bottom) + 20px); width: 132px; height: 132px; border-radius: 50%; background: rgba(22,16,10,0.32); border: 2px solid var(--borda); display: flex; align-items: center; justify-content: center; touch-action: none; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 1; }
   #joystick.ativo { background: rgba(22,16,10,0.5); }
   #pino { width: 58px; height: 58px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff6dc, #d8b56a); box-shadow: 0 3px 10px rgba(0,0,0,0.5); pointer-events: none; transition: transform 0.08s linear; }
@@ -49,6 +49,16 @@
   .girando { width: 38px; height: 38px; border: 3px solid rgba(216,181,106,0.25); border-top-color: var(--ouro); border-radius: 50%; animation: gira 0.9s linear infinite; }
   @keyframes gira { to { transform: rotate(360deg); } }
   .suave { color: #b9ab8c; font-size: 13px; }
+  #editor { position: fixed; left: 0; right: 0; bottom: 0; max-height: 50vh; overflow: auto; background: rgba(24, 17, 10, 0.95); border-top: 1px solid var(--borda); border-radius: 20px 20px 0 0; padding: 14px 14px calc(env(safe-area-inset-bottom) + 14px); z-index: 4; }
+  #editor h3 { margin: 0 0 10px; font: 600 18px Georgia, serif; display: flex; align-items: center; justify-content: space-between; }
+  .grupo-ed { margin-bottom: 12px; }
+  .grupo-ed b { display: block; font-size: 13px; color: var(--ouro); margin-bottom: 6px; font-weight: 600; }
+  .opcoes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .opcao { background: rgba(255,255,255,0.07); border: 1px solid rgba(216,181,106,0.25); border-radius: 999px; padding: 7px 12px; font-size: 14px; }
+  .opcao.sel { background: var(--ouro); color: #2a1d0c; border-color: var(--ouro); font-weight: 700; }
+  .cor { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); padding: 0; }
+  .cor.sel { border: 3px solid var(--ouro); box-shadow: 0 0 0 2px #2a1d0c inset; }
+  #bt-pronto { background: var(--ouro); color: #2a1d0c; border: 0; border-radius: 999px; padding: 8px 16px; font-weight: 700; font-size: 15px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -68,6 +78,7 @@
 <canvas id="mapa" hidden></canvas>
 <div id="joystick" aria-label="Joystick para andar"><div id="pino"></div></div>
 <div id="baixo">
+  <button id="bt-avatar" class="chip">Avatar</button>
   <button id="bt-lugares" class="chip">Lugares</button>
   <button id="bt-mapa" class="chip">Mapa</button>
 </div>
@@ -80,9 +91,10 @@
   <button id="bt-entrar" hidden>Entrar e conversar</button>
 </div>
 <div id="dica" hidden><b>Joystick</b> para andar (no fim dele, corre).<br><b>Arraste a tela</b> para girar a câmera.<br><b>Toque no chão</b> ou numa seta para ir até lá.<br><b>Toque num prédio</b> para saber o que é.</div>
+<div id="editor" hidden><h3>Seu campista <button id="bt-pronto">Pronto</button></h3><div id="editor-grupos"></div></div>
 <div id="aviso"></div>
 <div id="fade"></div>
 <div id="carregando"><div class="girando"></div><p id="carregando-texto">Montando o acampamento…</p></div>
-<script src="acampamento3d.js?v=128"></script>
+<script src="acampamento3d.js?v=129"></script>
 </body>
 </html>
