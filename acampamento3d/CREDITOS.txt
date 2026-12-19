@@ -1,0 +1,11 @@
+Acampamento em 3D da Íris
+
+O mundo (chão, chalés, Casa Grande, arena, pavilhão, Acampamento Júpiter etc.)
+foi feito em código para a Íris, inspirado na disposição dos mapas, sem copiar artes.
+
+Modelos prontos usados (licença CC0, domínio público, uso livre inclusive comercial):
+- Kenney, "Mini Arena" (árvore, colunas, estátua, armas, estandarte, troféu) - www.kenney.nl
+- Kenney, "Platformer Kit" (capim, nuvem, bandeira) - www.kenney.nl
+  Licença: https://creativecommons.org/publicdomain/zero/1.0/
+
+Motor 3D: three.js (licença MIT), Copyright 2010-2024 Three.js Authors.

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0B1026">
+<title>Acampamento em 3D · Íris</title>
+<style>
+  :root { --papel: #f4e6c4; --ouro: #d8b56a; --fundo: rgba(22, 16, 10, 0.78); --borda: rgba(216, 181, 106, 0.45); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1026; color: var(--papel); font: 15px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; }
+  #cena { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .chip { background: var(--fundo); border: 1px solid var(--borda); border-radius: 999px; padding: 8px 14px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); min-height: 40px; }
+  .chip:active { transform: scale(0.96); }
+  #topo { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+  #topo > * { pointer-events: auto; }
+  #titulo { flex: 1; font: 600 17px Georgia, "Times New Roman", serif; text-shadow: 0 1px 4px rgba(0,0,0,0.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none !important; }
+  #bt-voltar { width: 40px; padding: 0; font-size: 20px; }
+  #menu { position: fixed; top: calc(env(safe-area-inset-top) + 58px); right: 10px; display: none; flex-direction: column; gap: 6px; align-items: flex-end; }
+  #menu.aberto { display: flex; }
+  #mapa { position: fixed; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 70px); width: min(42vw, 200px); border-radius: 12px; border: 2px solid var(--borda); box-shadow: 0 4px 16px rgba(0,0,0,0.45); background: #e8d9b0; touch-action: manipulation; }
+  #baixo { position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 12px); display: flex; gap: 8px; justify-content: flex-start; }
+  #cartao { position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 12px); max-width: 460px; background: rgba(28, 20, 12, 0.92); border: 1px solid var(--borda); border-radius: 18px; padding: 14px 16px 12px; transform: translateY(130%); transition: transform 0.25s ease; z-index: 3; }
+  #cartao.aberto { transform: none; }
+  #cartao h2 { margin: 0 34px 6px 0; font: 600 20px Georgia, serif; color: var(--papel); }
+  #cartao p { margin: 0 0 10px; color: #e6d8b8; }
+  #cartao-gente { color: var(--ouro) !important; font-weight: 600; }
+  #bt-fechar-cartao { position: absolute; right: 8px; top: 8px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.08); font-size: 18px; }
+  #bt-entrar { background: var(--ouro); color: #2a1d0c; border: 0; border-radius: 999px; padding: 10px 16px; font-weight: 700; }
+  #lista { position: fixed; inset: auto 10px calc(env(safe-area-inset-bottom) + 64px) 10px; max-width: 420px; max-height: 58vh; overflow: auto; background: rgba(28, 20, 12, 0.94); border: 1px solid var(--borda); border-radius: 18px; padding: 8px; display: none; z-index: 2; }
+  #lista.aberta { display: block; }
+  #lista h3 { margin: 6px 8px 8px; font: 600 15px Georgia, serif; color: var(--ouro); }
+  #lista-itens { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .item { text-align: left; background: rgba(255,255,255,0.06); border: 1px solid rgba(216,181,106,0.2); border-radius: 12px; padding: 10px; }
+  .item.pequeno { font-size: 13px; padding: 7px 10px; opacity: 0.9; }
+  #dica { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); background: var(--fundo); border: 1px solid var(--borda); border-radius: 16px; padding: 14px 18px; text-align: center; pointer-events: none; max-width: 80vw; }
+  #dica b { color: var(--ouro); }
+  #aviso { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 64px); transform: translate(-50%, -10px); background: var(--fundo); border-radius: 999px; padding: 8px 14px; opacity: 0; transition: 0.2s; pointer-events: none; }
+  #aviso.on { opacity: 1; transform: translate(-50%, 0); }
+  #fade { position: fixed; inset: 0; background: #0b1026; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 4; }
+  #fade.on { opacity: 1; }
+  #carregando { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: radial-gradient(circle at 50% 40%, #1d2a52, #0b1026 70%); z-index: 5; text-align: center; padding: 24px; }
+  #carregando[hidden] { display: none; }
+  .girando { width: 38px; height: 38px; border: 3px solid rgba(216,181,106,0.25); border-top-color: var(--ouro); border-radius: 50%; animation: gira 0.9s linear infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  .suave { color: #b9ab8c; font-size: 13px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="cena"></canvas>
+<div id="topo">
+  <button id="bt-voltar" class="chip" aria-label="Voltar">‹</button>
+  <div id="titulo">Acampamento</div>
+  <button id="bt-mais" class="chip" aria-label="Opções">•••</button>
+</div>
+<div id="menu">
+  <button id="bt-mundo" class="chip">Ir ao Júpiter</button>
+  <button id="bt-hora" class="chip">Hora: agora</button>
+  <button id="bt-qualidade" class="chip">Qualidade</button>
+</div>
+<canvas id="mapa" hidden></canvas>
+<div id="baixo">
+  <button id="bt-lugares" class="chip">Lugares</button>
+  <button id="bt-mapa" class="chip">Mapa</button>
+</div>
+<div id="lista"><h3>Ir para</h3><div id="lista-itens"></div></div>
+<div id="cartao">
+  <button id="bt-fechar-cartao" aria-label="Fechar">×</button>
+  <h2 id="cartao-nome"></h2>
+  <p id="cartao-texto"></p>
+  <p id="cartao-gente" hidden></p>
+  <button id="bt-entrar" hidden>Entrar e conversar</button>
+</div>
+<div id="dica" hidden><b>Arraste</b> para olhar em volta.<br><b>Toque no chão</b> ou numa seta para andar.<br><b>Toque num prédio</b> para saber o que é.</div>
+<div id="aviso"></div>
+<div id="fade"></div>
+<div id="carregando"><div class="girando"></div><p id="carregando-texto">Montando o acampamento…</p></div>
+<script src="acampamento3d.js"></script>
+</body>
+</html>
