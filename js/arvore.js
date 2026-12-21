@@ -2,11 +2,13 @@
 // O Pomar: minijogo retrô de cortar 3 milhões de maçãs. Mesmo servidor e mesmas
 // regras do app Android 1.24. O servidor decide quanto vale cada lote de toques.
 // Íris 1.25: nível 2, a Lira de Apolo (minijogo de ritmo, partituras em lira.js).
+// Íris 1.32: desafio final do nível 2, a música MEGAHAIR (regras em desafio.js).
 
 import { mensagemAmigavel, INDEFINIDO } from './api.js?v=8';
 import { h, limpar, botaoIcone, carregando } from './ui.js?v=8';
 import { Preferencias } from './efeitos.js?v=8';
 import * as Lira from './lira.js?v=1';
+import * as Desafio from './desafio.js?v=1';
 
 // ---------------------------------------------------------------- Regras (iguais ao core/Arvore.kt)
 
@@ -71,6 +73,12 @@ const SOM = {
   erro: [[200, 0.12], [150, 0.18]],
 };
 
+const FALAS_DESAFIO = [
+  'Um milhão de harmonia. Até Apolo pararia para ouvir.',
+  'Mas a Lira guarda um último desafio: a música MEGAHAIR inteira, do começo ao fim.',
+  'Acerte pelo menos 70% das notas. Se conseguir, eu mesma vou aparecer para comemorar.',
+];
+
 // ---------------------------------------------------------------- Servidor
 
 const api = (sb) => ({
@@ -78,6 +86,7 @@ const api = (sb) => ({
   ritmo: (p, m) => sb.rpc('arvore_ritmo', { p_personagem: p, p_ritmo: m }),
   cortar: (p, t, c) => sb.rpc('arvore_cortar', { p_personagem: p, p_toques: t, p_cortes: c }),
   tocar: (p, n, pts) => sb.rpc('arvore_tocar', { p_personagem: p, p_notas: n, p_pontos: pts }),
+  desafio: (p, pts, prec) => sb.rpc('arvore_desafio', { p_personagem: p, p_pontos: pts, p_precisao: Math.round(prec * 100) / 100 }),
   responder: (p, r) => sb.rpc('arvore_enigma', { p_personagem: p, p_resposta: String(r).slice(0, 120) }),
 });
 const erroArvore = (e) => {
@@ -164,7 +173,7 @@ export function telaArvore(app, ctx, personagemId) {
       const ritmo = estado.ritmo == null ? null : h('div', { class: 'arv-ritmo' },
         h('span', { texto: `Ritmo: ${estado.ritmo === 60 ? '1 hora' : `${estado.ritmo} minutos`} por dia` }),
         estado.pode_trocar_ritmo ? h('button', { type: 'button', class: 'arv-link', texto: 'Trocar', onclick: escolherRitmo }) : null);
-      const frase = estado.enigma_aberto
+      const frase = estado.desafio_aberto && lira ? 'Falta o desafio final: a música MEGAHAIR.' : estado.enigma_aberto
         ? (lira ? 'A Lira está completa. Falta o enigma.' : 'As maçãs acabaram. Falta o enigma.')
         : (lira ? `Faltam ${fmt(faltam)} de harmonia.` : `Faltam ${fmt(faltam)} maçãs.`);
       c.append(h('div', { class: 'arv-cartao' },
@@ -215,6 +224,7 @@ export function telaArvore(app, ctx, personagemId) {
     else if (n === 1 && e.nivel === 1 && e.enigma_aberto) mostrarEnigma();
     else if (n === 1 && e.nivel === 1) jogar();
     else if (n === 2 && e.nivel === 2 && e.jogo === 'lira' && e.ritmo == null) escolherRitmo();
+    else if (n === 2 && e.nivel === 2 && e.jogo === 'lira' && e.desafio_aberto) { jogarDesafio(); if (!e.desafio_pontos) falar(FALAS_DESAFIO); }
     else if (n === 2 && e.nivel === 2 && e.jogo === 'lira' && e.enigma_aberto) mostrarEnigma();
     else if (n === 2 && e.nivel === 2 && e.jogo === 'lira') jogarLira();
     else if (n === e.nivel) falar([`O nível ${n} ainda está sendo preparado. Eu aviso quando abrir.`]);
@@ -475,8 +485,10 @@ export function telaArvore(app, ctx, personagemId) {
         if (aviso.startsWith('Sem conexão')) aviso = '';
         if (novo.cortes >= novo.meta && ativo) {
           encerrarTudo();
-          falar(['Um milhão de harmonia. Até Apolo pararia para ouvir.', 'Agora o enigma. Ele fala de um lugar que Apolo conhece muito bem.']);
-          mostrarEnigma();
+          if (novo.desafio_aberto) { jogarDesafio(); falar(FALAS_DESAFIO); } else {
+            falar(['Um milhão de harmonia. Até Apolo pararia para ouvir.', 'Agora o enigma. Ele fala de um lugar que Apolo conhece muito bem.']);
+            mostrarEnigma();
+          }
         }
       } catch (_) {
         notas += n; pontos += p;
@@ -494,6 +506,7 @@ export function telaArvore(app, ctx, personagemId) {
     }
     sairDoJogo.push(() => { encerrarTudo(); mandar(); });
     function sair() { encerrarTudo(); mandar().finally(() => { if (ctx.viva) mostrarArvore(); }); }
+    function irDesafio() { encerrarTudo(); mandar(); jogarDesafio(); }
 
     const situacao = () => {
       const est = estaminaEstimada(e, (Date.now() - desde) / 1000, notas);
@@ -522,6 +535,7 @@ export function telaArvore(app, ctx, personagemId) {
           type: 'button', class: 'arv-opcao arv-musica', style: { borderColor: CORES[pos] },
           onclick: () => {
             const s2 = situacao();
+            if (s2.total >= e.meta && e.desafio_aberto) { irDesafio(); return; }
             if (s2.total >= e.meta) aviso = 'A Lira já está completa. Falta o enigma.';
             else if (s2.limite) aviso = 'Você chegou no limite de hoje. A lira descansa até amanhã.';
             else if (s2.cansado) { chip(SOM.cansado); aviso = msgCansado; } else { aviso = ''; resultado = null; tocarMusica(i, s2); return; }
@@ -530,6 +544,12 @@ export function telaArvore(app, ctx, personagemId) {
         }, h('div', { class: 'arv-opcao-titulo', style: { color: CORES[pos] }, texto: `▶ ${m.titulo.toUpperCase()}` }),
         h('div', { texto: `${DIFICULDADE[pos]} · ${m.bpm} batidas por minuto` }));
       });
+      const cartaoDesafio = e.cortes >= e.meta && (e.desafio_aberto || e.desafio_feito)
+        ? h('button', { type: 'button', class: 'arv-opcao arv-desafio-cartao', onclick: irDesafio },
+          h('div', { class: 'arv-amarelo', texto: '★ DESAFIO FINAL' }),
+          h('div', { class: 'arv-desafio-nome', texto: Desafio.TITULO }),
+          h('div', { texto: e.desafio_feito ? 'Passou. Toque para bater o recorde.' : 'A música inteira. Precisão de 70% para passar.' }))
+        : null;
       const rodape = aviso || (s.limite ? 'Você chegou no limite de hoje. A lira descansa até amanhã.' : s.cansado ? msgCansado : 'Toque na pista quando a nota passar pela linha dourada.');
       limpar(raiz, h('div', { class: 'arv-jogo' },
         h('header', { class: 'arv-jogo-topo' }, botaoIcone('voltar', 'Sair do minijogo', () => sair()), h('span', { texto: 'NÍVEL 2 · A LIRA DE APOLO' })),
@@ -545,6 +565,7 @@ export function telaArvore(app, ctx, personagemId) {
           h('div', { class: 'arv-mini', texto: `ESTAMINA ${s.est}/${e.estamina_max}` }),
           blocos(e.estamina_max ? s.est / e.estamina_max : 0, '#7CFF6B', 20),
           res,
+          cartaoDesafio,
           h('div', { class: 'arv-rotulo arv-lira-escolha', texto: 'ESCOLHA A MÚSICA' }),
           ...botoes),
         h('div', { class: `arv-rodape${s.limite || s.cansado ? ' ruim' : ''}`, texto: rodape })));
@@ -695,6 +716,250 @@ export function telaArvore(app, ctx, personagemId) {
     }
 
     lista();
+  }
+
+  // ------------------------------------------------ nível 2: desafio final (MEGAHAIR)
+
+  function jogarDesafio() {
+    const CORES = ['#E8343C', '#FFE14D', '#7CFF6B', '#5CC8FF'];
+    const ROSA = '#FF5CC8';
+    let e = estado;
+    let resultado = null;
+    let enviando = false;
+    let falhaEnvio = '';
+    let palco = null;
+    let notas = null;
+    Desafio.preBaixar();
+    Desafio.carregarMapa().then((m) => { notas = m; if (!palco) intro(); }).catch(() => { notas = []; if (!palco) intro(); });
+    const aoEsconder = () => { if (document.hidden && palco) palco.fim(false); };
+    document.addEventListener('visibilitychange', aoEsconder);
+    const soltar = () => { if (palco) palco.fim(false, true); document.removeEventListener('visibilitychange', aoEsconder); };
+    sairDoJogo.push(soltar);
+    const pct = (x) => `${Number(x).toFixed(1)}%`;
+    const corNota = (n) => ({ S: '#FFE14D', A: '#7CFF6B', B: '#5CC8FF', C: '#FF9F43' })[n] || '#E8343C';
+
+    async function mandar(r) {
+      if (!r.completo) return;
+      enviando = true; falhaEnvio = ''; intro();
+      try {
+        const novo = await srv.desafio(personagemId, r.pontos, r.precisao);
+        e = novo; estado = novo;
+      } catch (_) {
+        falhaEnvio = 'Não deu para guardar o resultado. Confira a internet e toque aqui para tentar de novo.';
+      } finally { enviando = false; if (!palco && ctx.viva) intro(); }
+    }
+
+    function intro() {
+      if (!ctx.viva || palco) return;
+      const r = resultado;
+      const partes = [];
+      if (r) {
+        const cor = r.passou ? '#7CFF6B' : '#E8343C';
+        partes.push(h('div', { class: 'arv-desafio-resultado', style: { borderColor: cor } },
+          h('div', { style: { color: cor, fontWeight: 'bold' }, texto: !r.completo ? 'MÚSICA INTERROMPIDA' : r.passou ? 'VOCÊ PASSOU NO DESAFIO' : `QUASE! FALTOU ${pct(Desafio.PASSA - r.precisao)}` }),
+          h('div', { class: 'arv-desafio-linha' },
+            h('div', { class: 'arv-desafio-letra', style: { color: corNota(r.nota) }, texto: r.nota }),
+            h('div', {},
+              h('div', { class: 'arv-contador', texto: fmt(r.pontos) }),
+              h('div', { class: 'arv-mini', texto: `PRECISÃO ${pct(r.precisao)}` }),
+              r.completo && r.pontos > 0 && r.pontos >= (e.desafio_pontos || 0) ? h('div', { class: 'arv-amarelo', texto: 'NOVO RECORDE' }) : null)),
+          h('div', { class: 'arv-mini', texto: `Perfeitos ${r.perfeitos} · Bons ${r.bons} · Errou ${r.erros} · Fora ${r.foras}` }),
+          h('div', { class: 'arv-amarelo', texto: `Maior combo ${r.maior} de ${r.total}` }),
+          r.completo ? null : h('div', { class: 'arv-mini', texto: 'Só vale a música inteira. Toque de novo para tentar.' })));
+        if (enviando) partes.push(h('div', { class: 'arv-mini', texto: 'Guardando o resultado...' }));
+        if (falhaEnvio) partes.push(h('button', { type: 'button', class: 'arv-link-erro', texto: falhaEnvio, onclick: () => mandar(r) }));
+      } else {
+        partes.push(
+          h('div', { class: 'arv-mini', texto: 'O ÚLTIMO DESAFIO DA LIRA' }),
+          h('div', { class: 'arv-desafio-titulo', texto: Desafio.TITULO }),
+          h('p', { class: 'arv-desafio-texto', texto: `A música inteira, do começo ao fim: ${notas ? notas.length : '...'} notas no ritmo da batida. Acerte pelo menos ${Desafio.PASSA}% de precisão para passar. Sem estamina, tente quantas vezes quiser.` }),
+          h('div', { class: 'arv-desafio-tabela' },
+            h('div', { class: 'arv-amarelo', texto: 'PONTUAÇÃO' }),
+            h('div', { class: 'arv-verde', texto: `PERFEITO  ${Desafio.PONTOS_PERFEITO} pontos` }),
+            h('div', { class: 'arv-azul', texto: `BOM       ${Desafio.PONTOS_BOM} pontos` }),
+            h('div', { class: 'arv-vermelho', texto: 'ERROU     zera o combo' }),
+            h('div', { class: 'arv-vermelho', texto: 'FORA      tocar sem nota zera o combo\n          e baixa a precisão' }),
+            h('div', { class: 'arv-amarelo', texto: 'COMBO     até 2x os pontos' }),
+            h('div', { texto: 'S 95%   A 85%   B 70%   C 55%' })));
+      }
+      if (e.desafio_pontos > 0) partes.push(h('div', { class: 'arv-amarelo arv-desafio-recorde', texto: `RECORDE ${fmt(e.desafio_pontos)} · ${pct(e.desafio_precisao)}` }));
+      if (e.desafio_feito) partes.push(h('button', { type: 'button', class: 'arv-botao-pixel', style: { borderColor: '#7CFF6B', color: '#7CFF6B' }, texto: 'IR PARA O ENIGMA',
+        onclick: () => { soltar(); falar(['Agora sim. A Lira está completa de verdade.', 'Falta o enigma. Ele fala de um lugar que Apolo conhece muito bem.']); mostrarEnigma(); } }));
+      partes.push(h('button', { type: 'button', class: 'arv-botao-pixel', style: { borderColor: ROSA, color: ROSA }, disabled: !notas || !notas.length,
+        texto: !notas ? 'CARREGANDO...' : r ? '▶ TOCAR DE NOVO' : '▶ TOCAR MEGAHAIR', onclick: () => { resultado = null; falhaEnvio = ''; jogar(); } }));
+      if (!Preferencias.som) partes.push(h('div', { class: 'arv-vermelho', texto: 'O som do app está desligado. Ligue nas configurações para ouvir a música.' }));
+      limpar(raiz, h('div', { class: 'arv-jogo' },
+        h('header', { class: 'arv-jogo-topo' }, botaoIcone('voltar', 'Sair do desafio', () => { soltar(); mostrarArvore(); }), h('span', { texto: 'NÍVEL 2 · DESAFIO FINAL' })),
+        h('div', { class: 'arv-hud arv-lira-lista' }, ...partes)));
+      if (marina) raiz.append(marina);
+    }
+
+    function jogar() {
+      const feitas = new Uint8Array(notas.length);
+      let seq = 0; let maior = 0; let pontos = 0; let perf = 0; let bons = 0; let erros = 0; let foras = 0; let proxima = 0;
+      let acabou = false; let pronto = false;
+      const brilhos = [];
+      const toqueEm = [-9999, -9999, -9999, -9999];
+      const relogio = Desafio.tocar(Preferencias.som);
+      const fimNotas = notas[notas.length - 1].ms + 1500;
+      relogio.pronto.then(() => { pronto = true; });
+
+      const placar = h('div', { class: 'arv-lira-placar' });
+      const barra = h('div', { class: 'arv-desafio-barra' }, h('i'));
+      const canvas = h('canvas', { class: 'arv-canvas' });
+      const contagem = h('div', { class: 'arv-lira-contagem' });
+      limpar(raiz, h('div', { class: 'arv-jogo' },
+        h('header', { class: 'arv-jogo-topo' }, botaoIcone('voltar', 'Parar a música', () => fim(false)), h('span', { style: { color: ROSA }, texto: Desafio.TITULO })),
+        placar, barra, canvas, contagem));
+
+      function fim(completo, calado) {
+        if (acabou) return;
+        acabou = true;
+        relogio.parar();
+        palco = null;
+        const prec = Desafio.precisao(perf, bons, notas.length, foras);
+        resultado = { pontos, precisao: prec, perfeitos: perf, bons, erros, foras, total: notas.length, maior, completo, nota: Desafio.nota(prec), passou: completo && Desafio.passou(prec) };
+        if (calado) return;
+        if (resultado.passou) { chip(SOM.nivel); comemorar(); } else if (completo) chip(SOM.cansado);
+        intro();
+        mandar(resultado);
+      }
+      palco = { fim };
+
+      function tocarPista(pista) {
+        if (acabou || !pronto) return;
+        const agora = relogio.posicao();
+        toqueEm[pista] = agora;
+        let melhor = -1; let dist = Infinity;
+        for (let k = proxima; k < notas.length && notas[k].ms <= agora + Lira.BOM_MS; k++) {
+          const n = notas[k];
+          if (!feitas[k] && n.pista === pista && Math.abs(n.ms - agora) < dist) { dist = Math.abs(n.ms - agora); melhor = k; }
+        }
+        const acerto = melhor >= 0 ? Lira.julgar(notas[melhor].ms - agora) : null;
+        if (!acerto) {
+          // Toque fora de nota: zera o combo e conta contra a precisão.
+          if (agora > Lira.ENTRADA_MS - 600) { foras++; seq = 0; brilhos.push({ pista, texto: 'FORA', cor: '#FF9F43', em: agora }); }
+          return;
+        }
+        feitas[melhor] = 1;
+        pontos += Desafio.pontosNota(acerto, seq);
+        seq++; if (seq > maior) maior = seq;
+        if (acerto === 'perfeito') perf++; else bons++;
+        if (seq % 25 === 0) chip(SOM.combo);
+        brilhos.push({ pista, texto: acerto === 'perfeito' ? 'PERFEITO' : 'BOM', cor: acerto === 'perfeito' ? '#7CFF6B' : '#5CC8FF', em: agora });
+      }
+      canvas.addEventListener('pointerdown', (ev) => {
+        ev.preventDefault();
+        const r = canvas.getBoundingClientRect();
+        tocarPista(Math.max(0, Math.min(3, Math.floor(((ev.clientX - r.left) / r.width) * Lira.PISTAS))));
+      });
+
+      let ultimoPlacar = 0;
+      function quadro() {
+        if (acabou || !ctx.viva) return;
+        const pos = pronto ? relogio.posicao() : 0;
+        if (pronto) {
+          while (proxima < notas.length && (feitas[proxima] || notas[proxima].ms + Lira.BOM_MS < pos)) {
+            if (!feitas[proxima]) {
+              feitas[proxima] = 1; erros++; seq = 0;
+              brilhos.push({ pista: notas[proxima].pista, texto: 'ERROU', cor: '#E8343C', em: pos });
+            }
+            proxima++;
+          }
+          if (brilhos.length > 30) brilhos.splice(0, brilhos.length - 30);
+          const dur = Math.max(relogio.duracao(), fimNotas);
+          if (pos >= dur || (proxima >= notas.length && pos > fimNotas)) { fim(true); return; }
+        }
+        const agora = Date.now();
+        if (agora - ultimoPlacar > 90) {
+          ultimoPlacar = agora;
+          const feitasAgora = perf + bons + erros + foras;
+          const precAgora = feitasAgora ? ((perf + bons * 0.5) * 100) / feitasAgora : 100;
+          limpar(placar,
+            h('div', {}, h('div', { class: 'arv-contador', texto: fmt(pontos) }),
+              h('div', { class: precAgora >= Desafio.PASSA ? 'arv-verde' : 'arv-vermelho', texto: `PRECISÃO ${pct(precAgora)}` })),
+            h('div', { class: 'direita' }, h('div', { class: seq >= 10 ? 'arv-amarelo' : 'arv-mini', texto: `COMBO ${seq}` }), h('div', { class: 'arv-mini', texto: `x${Desafio.multiplicador(seq).toFixed(2)}` })));
+          barra.firstChild.style.width = `${Math.min(100, Math.max(0, (pos / Math.max(relogio.duracao(), fimNotas)) * 100))}%`;
+          contagem.textContent = `PERFEITO ${perf}   BOM ${bons}   ERROU ${erros}   FORA ${foras}`;
+        }
+
+        const w = canvas.clientWidth * devicePixelRatio;
+        const hh = canvas.clientHeight * devicePixelRatio;
+        if (canvas.width !== w || canvas.height !== hh) { canvas.width = w; canvas.height = hh; }
+        const g = canvas.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        g.fillStyle = '#0B0B12'; g.fillRect(0, 0, w, hh);
+        g.fillStyle = 'rgba(255,255,255,0.03)';
+        for (let y = 0; y < hh; y += 6) g.fillRect(0, y, w, 2);
+        const larg = w / Lira.PISTAS;
+        const linha = hh * 0.84;
+        const px = Math.max(4, larg / 10);
+        for (let p = 0; p < Lira.PISTAS; p++) {
+          const x = p * larg;
+          const acesa = pos - toqueEm[p] >= 0 && pos - toqueEm[p] <= 120;
+          g.globalAlpha = acesa ? 0.18 : 0.05; g.fillStyle = CORES[p]; g.fillRect(x, 0, larg, hh);
+          g.globalAlpha = 1; g.fillStyle = '#22223A'; g.fillRect(x, 0, 2, hh);
+          g.globalAlpha = acesa ? 1 : 0.55; g.strokeStyle = CORES[p]; g.lineWidth = px * 0.5;
+          g.strokeRect(x + larg * 0.15, linha - px, larg * 0.7, px * 2);
+          g.globalAlpha = 1;
+        }
+        g.fillStyle = 'rgba(255,92,200,0.85)'; g.fillRect(0, linha - 1.5, w, 3);
+        for (let k = proxima; k < notas.length; k++) {
+          const n = notas[k];
+          const falta = n.ms - pos;
+          if (falta > Lira.QUEDA_MS) break;
+          if (feitas[k]) continue;
+          const ny = linha - (falta / Lira.QUEDA_MS) * linha;
+          const x = n.pista * larg + larg * 0.2;
+          const lw = larg * 0.6;
+          g.fillStyle = CORES[n.pista]; g.fillRect(x, ny - px, lw, px * 2);
+          g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect(x + px * 0.5, ny - px * 0.6, lw * 0.35, px * 0.5);
+        }
+        g.textAlign = 'center';
+        for (const b of brilhos) {
+          const idade = pos - b.em;
+          if (idade < 0 || idade > 600) continue;
+          g.globalAlpha = 1 - idade / 600;
+          g.fillStyle = b.cor;
+          g.font = `bold ${Math.round(px * 1.2)}px monospace`;
+          g.fillText(b.texto, b.pista * larg + larg / 2, linha - px * 4 - idade / 8);
+          g.globalAlpha = 1;
+        }
+        if (!pronto) {
+          g.fillStyle = '#FFE14D'; g.font = `bold ${Math.round(px * 1.4)}px monospace`;
+          g.fillText('CARREGANDO A MÚSICA...', w / 2, hh * 0.4);
+        } else if (pos < Lira.ENTRADA_MS - 400) {
+          g.fillStyle = ROSA; g.font = `bold ${Math.round(px * 2)}px monospace`;
+          g.fillText('PREPARE-SE', w / 2, hh * 0.4);
+        }
+        requestAnimationFrame(quadro);
+      }
+      requestAnimationFrame(quadro);
+    }
+
+    // A Marina sobe na tela toda comemorando.
+    function comemorar() {
+      const foto = e && e.marina_foto ? h('img', { src: e.marina_foto, alt: 'Marina' }) : h('span', { texto: 'M' });
+      const confete = h('div', { class: 'arv-festa-confete' },
+        ...Array.from({ length: 60 }, () => h('i', { style: {
+          left: `${Math.random() * 100}%`, background: ['#FFE14D', ROSA, '#7CFF6B', '#5CC8FF', '#E8343C'][Math.floor(Math.random() * 5)],
+          animationDuration: `${2 + Math.random() * 2.5}s`, animationDelay: `${-Math.random() * 3}s` } })));
+      const dica = h('div', { class: 'arv-festa-dica', texto: '' });
+      const festa = h('div', { class: 'arv-festa', role: 'button', tabindex: '0', 'aria-label': 'Marina: NU VAI TOMANDO, VOCÊ CONSEGUIU' },
+        confete,
+        h('div', { class: 'arv-festa-marina' }, foto),
+        h('div', { class: 'arv-festa-grito cima', texto: 'NU VAI TOMANDO' }),
+        h('div', { class: 'arv-festa-grito baixo', texto: 'VOCÊ CONSEGUIU' }),
+        dica);
+      let pode = false;
+      setTimeout(() => chip(SOM.dourada), 350);
+      setTimeout(() => { pode = true; dica.textContent = '▼ toque para continuar'; }, 1800);
+      festa.onclick = () => { if (pode) festa.remove(); };
+      document.body.append(festa);
+      ctx.aoSair(() => festa.remove());
+    }
+
+    intro();
   }
 
   // ------------------------------------------------ enigma

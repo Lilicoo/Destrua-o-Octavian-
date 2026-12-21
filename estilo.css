@@ -1023,3 +1023,38 @@ body[data-efeitos="reduzidos"] .camada-clima.camada_chuva { animation-duration: 
 .arv-lira-placar { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 16px 6px; }
 .arv-lira-placar .direita { text-align: right; }
 .arv-lira-contagem { padding: 10px; text-align: center; font-size: 11px; color: #CFD3DA; white-space: pre; }
+
+/* Íris 1.32: desafio final do nível 2 (MEGAHAIR) */
+.arv-desafio-cartao { width: 100%; margin-top: 14px; background: #2A1030; border: 2px solid #FF5CC8; display: grid; gap: 2px; }
+.arv-desafio-nome { font: 900 18px monospace; color: #FF5CC8; }
+.arv-desafio-titulo { font: 900 40px monospace; color: #FF5CC8; line-height: 1.1; margin: 2px 0 8px; }
+.arv-desafio-texto { color: #CFD3DA; font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.45; margin: 0 0 14px; }
+.arv-desafio-tabela { border: 1px solid #34344A; border-radius: 10px; padding: 12px; display: grid; gap: 3px; font-size: 12px; white-space: pre; margin-bottom: 14px; }
+.arv-desafio-resultado { border: 2px solid; border-radius: 10px; padding: 14px; display: grid; gap: 4px; margin: 8px 0 12px; }
+.arv-desafio-linha { display: flex; align-items: center; gap: 14px; }
+.arv-desafio-letra { font: 900 56px monospace; line-height: 1; }
+.arv-desafio-recorde { margin: 4px 0 10px; font-size: 12px; }
+.arv-botao-pixel { width: 100%; padding: 14px; margin-bottom: 10px; background: rgba(255, 92, 200, .12); border: 2px solid; border-radius: 10px; font: bold 15px monospace; cursor: pointer; }
+.arv-botao-pixel:disabled { opacity: .45; }
+.arv-link-erro { background: none; border: 0; padding: 6px 0; color: #E8343C; font: 12px monospace; text-align: left; cursor: pointer; }
+.arv-desafio-barra { height: 6px; margin: 0 16px 6px; background: #22223A; }
+.arv-desafio-barra i { display: block; height: 100%; width: 0; background: #FF5CC8; }
+
+.arv-festa { position: fixed; inset: 0; z-index: 1000; overflow: hidden; cursor: pointer;
+  background: linear-gradient(180deg, rgba(32, 8, 48, .95), rgba(11, 11, 18, .95), rgba(48, 16, 64, .95)); font-family: monospace; }
+.arv-festa-marina { position: absolute; left: 4%; right: 4%; top: 11%; bottom: 11%; border: 5px solid #FFE14D; border-radius: 18px; overflow: hidden;
+  background: #13233A; display: flex; align-items: center; justify-content: center; animation: arvFestaSobe .9s cubic-bezier(.2, 1.5, .4, 1) both, arvFestaPulso .52s ease-in-out .9s infinite alternate; }
+.arv-festa-marina img { width: 100%; height: 100%; object-fit: cover; }
+.arv-festa-marina span { font: 900 160px monospace; color: #5CC8FF; }
+.arv-festa-marina::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.6), transparent 30%, transparent 70%, rgba(0,0,0,.8)); }
+.arv-festa-grito { position: absolute; left: 8px; right: 8px; text-align: center; font: 900 clamp(30px, 10.5vw, 52px) monospace; line-height: 1.05;
+  text-shadow: 3px 3px 0 #000, -2px -2px 0 #000; animation: arvFestaGrito .6s cubic-bezier(.3, 1.8, .5, 1) .35s both, arvFestaTreme .18s linear 1s infinite alternate; z-index: 2; }
+.arv-festa-grito.cima { top: calc(14px + env(safe-area-inset-top)); color: #FFE14D; }
+.arv-festa-grito.baixo { bottom: calc(34px + env(safe-area-inset-bottom)); color: #FF5CC8; animation-direction: normal, alternate-reverse; }
+.arv-festa-dica { position: absolute; left: 0; right: 0; bottom: calc(10px + env(safe-area-inset-bottom)); text-align: center; color: rgba(255,255,255,.8); font-size: 11px; z-index: 2; }
+.arv-festa-confete i { position: absolute; top: -12px; width: 9px; height: 9px; animation: arvConfete linear infinite; }
+@keyframes arvFestaSobe { from { transform: translateY(110vh); } to { transform: translateY(0); } }
+@keyframes arvFestaPulso { from { transform: scale(.97); } to { transform: scale(1.03); } }
+@keyframes arvFestaGrito { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes arvFestaTreme { from { transform: rotate(-3deg) scale(1); } to { transform: rotate(3deg) scale(1.07); } }
+@keyframes arvConfete { from { transform: translateY(-20px) rotate(0); } to { transform: translateY(110vh) rotate(540deg); } }
