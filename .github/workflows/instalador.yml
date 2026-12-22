@@ -1,0 +1,47 @@
+name: Instalador do app
+
+# Copia o instalador (.apk) já publicado no servidor do Íris para uma versão deste
+# repositório, para o download não gastar o tráfego do servidor. Só o instalador vem
+# para cá; o código do app continua no repositório privado.
+on:
+  push:
+    branches: [main]
+    paths: ['instalador/versao.txt', '.github/workflows/instalador.yml']
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instalador
+
+jobs:
+  copiar:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Copiar a versão mais nova
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SERVIDOR: https://fpkwybioawkvqxokygch.supabase.co
+          # Chave pública (a mesma que já vai no site e no app).
+          CHAVE: sb_publishable_KeZAL9zM4pxfUW2yflmPDg_3gFvAEa4
+        run: |
+          set -euo pipefail
+          V=$(curl -sSf "$SERVIDOR/rest/v1/versoes_app?select=codigo,nome,arquivo,sha256&order=codigo.desc&limit=1" -H "apikey: $CHAVE")
+          CODIGO=$(echo "$V" | jq -r '.[0].codigo')
+          NOME=$(echo "$V" | jq -r '.[0].nome')
+          ARQUIVO=$(echo "$V" | jq -r '.[0].arquivo')
+          SHA=$(echo "$V" | jq -r '.[0].sha256')
+          [[ "$CODIGO" =~ ^[0-9]+$ ]]
+          [[ "$NOME" =~ ^[0-9][0-9A-Za-z.\ -]{0,19}$ ]]
+          [[ "$ARQUIVO" =~ ^iris-newgen-[0-9]+\.apk$ ]]
+          [[ "$SHA" =~ ^[0-9a-f]{64}$ ]]
+          if gh release view "apk-$CODIGO" > /dev/null 2>&1; then echo "A versão $CODIGO já está aqui."; exit 0; fi
+          curl -sSf "$SERVIDOR/storage/v1/object/public/atualizacoes/$ARQUIVO" -o iris-newgen.apk
+          echo "$SHA  iris-newgen.apk" | sha256sum -c -
+          gh release create "apk-$CODIGO" iris-newgen.apk --latest \
+            --title "Íris New Gen $NOME (instalador Android)" \
+            --notes "Instalador do app Íris New Gen $NOME para Android. SHA-256: $SHA"
