@@ -1,7 +1,7 @@
 // Íris 1.11: efeitos sonoros, vibração, céu estrelado, links clicáveis, rascunhos e
 // pequenos gestos (toque duplo, compartilhar). Mesmos sons do app Android.
 
-import { h } from './ui.js?v=135';
+import { h } from './ui.js?v=136';
 
 // ---------------------------------------------------------------- Preferências
 

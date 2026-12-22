@@ -1,15 +1,15 @@
 // Conversa (mensagem de Íris): texto, foto, áudio, figurinhas, dados, resposta, copiar e risquinhos de lida.
 
-import { mensagemAmigavel, Dados, Resposta, ehRaio } from './api.js?v=135';
+import { mensagemAmigavel, Dados, Resposta, ehRaio } from './api.js?v=136';
 import { verVideo,
   h, limpar, icone, botaoIcone, avatar, carregando, aviso, horaSo, diaDe, duracaoCurta, verImagem,
   avisoRapido, crescer, escolherArquivo, prepararImagem, recorteQuadrado, aoSegurar, copiarTexto, menuAcoes,
   confirmar, dialogo, CORES,
-} from './ui.js?v=135';
-import { tocar, tremer, textoRico, rascunho, guardarRascunho, trovao } from './efeitos.js?v=135';
+} from './ui.js?v=136';
+import { tocar, tremer, textoRico, rascunho, guardarRascunho, trovao } from './efeitos.js?v=136';
 import {
   ehIris, vestirConversa, efeitoIris, moedaComSaldo, CUSTO_IRIS, textoDracmas, erroImersao, tocar as tocarImersao,
-} from './imersao.js?v=135';
+} from './imersao.js?v=136';
 
 const MAX_SEGUNDOS = 300;
 

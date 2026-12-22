@@ -12,3 +12,10 @@ Motor 3D: three.js (licença MIT), Copyright 2010-2024 Three.js Authors.
 
 1.34: campistas, pássaros e o som ambiente (vento, passarinhos, grilos, fogo e água)
 foram feitos em código para a Íris; o som é sintetizado na hora, sem arquivos de terceiros.
+
+1.35: código e dados de projetos abertos do GitHub (textos completos das licenças em LICENCAS.txt):
+- ofrohn/d3-celestial (BSD-3-Clause): estrelas e linhas das constelações do céu do acampamento.
+- mourner/suncalc (BSD-2-Clause): posição e fase da Lua.
+- boona13/threejs-grass-water-shaders (MIT): capim que balança com o vento (adaptado; a água não foi usada).
+- 3d-dice/dice-box-threejs (MIT), com pmndrs/cannon-es (MIT): dados em 3D na conversa (só no app).
+Os textos dos mitos das constelações e a integração foram escritos para a Íris.
