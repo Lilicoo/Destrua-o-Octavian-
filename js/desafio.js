@@ -2,7 +2,7 @@
 // Mesmas regras do core/DesafioFinal.kt do app Android. As notas saem das batidas
 // da própria gravação (sons/lira/megahair.json: [ms desde o começo da música, pista]).
 
-import { ENTRADA_MS, PISTAS } from './lira.js?v=134';
+import { ENTRADA_MS, PISTAS } from './lira.js?v=135';
 
 export const TITULO = 'MEGAHAIR';
 export const PASSA = 70;

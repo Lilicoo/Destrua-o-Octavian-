@@ -5,28 +5,28 @@ import {
   Supabase, criarRepos, mensagemAmigavel, ConfirmeEmail, SessaoExpirada,
   LADOS, DEUSES, totalComentarios, reacaoDe, resumoReacoes, Marcacoes, normalizarTipo, LIMITE_BYTES,
   totalRts, rtDe, chaveLista, momento, problemaNoPost, tituloDivindade,
-} from './api.js?v=134';
+} from './api.js?v=135';
 import {
   h, limpar, icone, botaoIcone, avatar, seloLado, descricaoProgenitor, carregando, aviso, tempoRelativo,
   dialogo, confirmar, verImagem, avisoRapido, campo, crescer, escolherArquivo, prepararImagem,
   recorteQuadrado, corDoLado, comAlfa, CORES, aoSegurar, menuAcoes, copiarTexto,
-} from './ui.js?v=134';
-import { telaChat } from './chat.js?v=134';
-import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=134';
-import { iniciarCronos } from './cronos.js?v=134';
+} from './ui.js?v=135';
+import { telaChat } from './chat.js?v=135';
+import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=135';
+import { iniciarCronos } from './cronos.js?v=135';
 import {
   criarImersao, ceuDoAcampamento, iniciarImersao, telaMapa, telaLugar, telaPainelAcampamento,
   temaChale, dracmasNoPerfil, painelImersao,
-} from './imersao.js?v=134';
+} from './imersao.js?v=135';
 import {
   abaMissoes, cartaoMissaoNoPost, celebrar, seloMissao, linhaTorcida, comentarioTorcida, fasNoPerfil,
-} from './missoes.js?v=134';
+} from './missoes.js?v=135';
 import {
   tocar, tremer, ceuEstrelado, textoRico, aoTocarDuas, coracaoPulando, compartilhar, esqueletoFeed,
   interruptor, Preferencias, trovao,
-} from './efeitos.js?v=134';
-import { telaSimbolo } from './simbolo.js?v=134';
-import { telaArvore } from './arvore.js?v=134';
+} from './efeitos.js?v=135';
+import { telaSimbolo } from './simbolo.js?v=135';
+import { telaArvore } from './arvore.js?v=135';
 
 export const VERSAO = '1.34';
 const SERVIDOR = 'https://fpkwybioawkvqxokygch.supabase.co';

@@ -4,11 +4,11 @@
 // Íris 1.25: nível 2, a Lira de Apolo (minijogo de ritmo, partituras em lira.js).
 // Íris 1.32: desafio final do nível 2, a música MEGAHAIR (regras em desafio.js).
 
-import { mensagemAmigavel, INDEFINIDO } from './api.js?v=134';
-import { h, limpar, botaoIcone, carregando } from './ui.js?v=134';
-import { Preferencias } from './efeitos.js?v=134';
-import * as Lira from './lira.js?v=134';
-import * as Desafio from './desafio.js?v=134';
+import { mensagemAmigavel, INDEFINIDO } from './api.js?v=135';
+import { h, limpar, botaoIcone, carregando } from './ui.js?v=135';
+import { Preferencias } from './efeitos.js?v=135';
+import * as Lira from './lira.js?v=135';
+import * as Desafio from './desafio.js?v=135';
 
 // ---------------------------------------------------------------- Regras (iguais ao core/Arvore.kt)
 

@@ -4,11 +4,11 @@
 // Mesmo servidor e mesmas funções do app Android (core/Imersao.kt). Imagens são fotos
 // pintadas para o app (WebP), sem desenho vetorial.
 
-import { ErroServidor, mensagemAmigavel, DEUSES } from './api.js?v=134';
+import { ErroServidor, mensagemAmigavel, DEUSES } from './api.js?v=135';
 import {
   h, limpar, botaoIcone, avatar, carregando, aviso, horaSo, avisoRapido, dialogo, confirmar, campo, CORES, aoSegurar,
-} from './ui.js?v=134';
-import { tocar as tocarBase, tremer, Preferencias, interruptor } from './efeitos.js?v=134';
+} from './ui.js?v=135';
+import { tocar as tocarBase, tremer, Preferencias, interruptor } from './efeitos.js?v=135';
 
 // ---------------------------------------------------------------- Tabelas (iguais ao app)
 
@@ -533,14 +533,16 @@ export function telaMapa(app, ctx) {
 // 1.26: passeio em 3D pelo acampamento, numa tela cheia por cima do app.
 function abrirAcampamento3D(ctx, lugares) {
   const quadro = h('iframe', {
-    src: `acampamento3d/index.html?v=134${Preferencias.som ? '' : '&som=0'}`, title: 'Acampamento em 3D', allow: 'fullscreen',
+    src: `acampamento3d/index.html?v=134${Preferencias.som && ConfigImersao.ambiente ? '' : '&som=0'}`, title: 'Acampamento em 3D', allow: 'fullscreen',
     style: { display: 'block', width: '100%', height: '100%', border: '0', background: '#0B1026' },
   });
   const capa = h('div', {
     style: { position: 'fixed', inset: '0', zIndex: '9999', background: '#0B1026', boxSizing: 'border-box', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' },
   }, quadro);
   const dados = (lugares || []).map((l) => ({ chave: l.chave, presentes: l.presentes || 0 }));
-  const fechar = () => { window.removeEventListener('message', ouvir); capa.remove(); };
+  // O 3D tem o próprio som: o do mapa fica em silêncio enquanto ele está aberto.
+  const silencio = Ambiente.pedir(null);
+  const fechar = () => { window.removeEventListener('message', ouvir); capa.remove(); Ambiente.soltar(silencio); };
   function ouvir(ev) {
     if (ev.source !== quadro.contentWindow || !ev.data) return;
     const { iris3d, chave } = ev.data;
