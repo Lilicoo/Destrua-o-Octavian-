@@ -5,30 +5,30 @@ import {
   Supabase, criarRepos, mensagemAmigavel, ConfirmeEmail, SessaoExpirada,
   LADOS, DEUSES, totalComentarios, reacaoDe, resumoReacoes, Marcacoes, normalizarTipo, LIMITE_BYTES,
   totalRts, rtDe, chaveLista, momento, problemaNoPost, tituloDivindade,
-} from './api.js?v=8';
+} from './api.js?v=134';
 import {
   h, limpar, icone, botaoIcone, avatar, seloLado, descricaoProgenitor, carregando, aviso, tempoRelativo,
   dialogo, confirmar, verImagem, avisoRapido, campo, crescer, escolherArquivo, prepararImagem,
   recorteQuadrado, corDoLado, comAlfa, CORES, aoSegurar, menuAcoes, copiarTexto,
-} from './ui.js?v=8';
-import { telaChat } from './chat.js?v=11';
-import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=8';
-import { iniciarCronos } from './cronos.js?v=8';
+} from './ui.js?v=134';
+import { telaChat } from './chat.js?v=134';
+import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=134';
+import { iniciarCronos } from './cronos.js?v=134';
 import {
   criarImersao, ceuDoAcampamento, iniciarImersao, telaMapa, telaLugar, telaPainelAcampamento,
   temaChale, dracmasNoPerfil, painelImersao,
-} from './imersao.js?v=11';
+} from './imersao.js?v=134';
 import {
   abaMissoes, cartaoMissaoNoPost, celebrar, seloMissao, linhaTorcida, comentarioTorcida, fasNoPerfil,
-} from './missoes.js?v=11';
+} from './missoes.js?v=134';
 import {
   tocar, tremer, ceuEstrelado, textoRico, aoTocarDuas, coracaoPulando, compartilhar, esqueletoFeed,
   interruptor, Preferencias, trovao,
-} from './efeitos.js?v=8';
-import { telaSimbolo } from './simbolo.js?v=11';
-import { telaArvore } from './arvore.js?v=10';
+} from './efeitos.js?v=134';
+import { telaSimbolo } from './simbolo.js?v=134';
+import { telaArvore } from './arvore.js?v=134';
 
-export const VERSAO = '1.32';
+export const VERSAO = '1.34';
 const SERVIDOR = 'https://fpkwybioawkvqxokygch.supabase.co';
 const CHAVE = 'sb_publishable_KeZAL9zM4pxfUW2yflmPDg_3gFvAEa4';
 const EMOJIS_REACAO = ['❤️', '😂', '😮', '😢', '😡', '🔥', '⚡', '👍'];
@@ -211,7 +211,28 @@ function escolherEmoji(ancora, atual, aoEscolher) {
   menu.style.top = `${acima > 8 ? acima : r.bottom + 8}px`;
 }
 
-function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApagar, animar = false, aoRt = null, aoPerfilRt = null, missao = null, raios = [], aoRaio = null }) {
+/**
+ * O vídeo só baixa quando a pessoa toca. Antes todo desenho do feed pedia cada vídeo de novo
+ * (um iPhone chegou a baixar 493 MB num dia, e isso gasta a cota do servidor). [abertos] guarda
+ * os que já foram abertos, para o redesenho não parar o vídeo.
+ */
+function videoNoPost(url, abertos, chave) {
+  const pronto = abertos && abertos.get(chave);
+  if (pronto) return pronto;
+  const capa = h('button', { type: 'button', class: 'video-capa', 'aria-label': 'Assistir ao vídeo' },
+    h('span', { class: 'video-capa-play' }, icone('play')),
+    h('span', { class: 'pequeno', texto: 'Toque para assistir' }));
+  capa.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const v = h('video', { class: 'imagem video', src: url, controls: true, playsinline: true, autoplay: true, preload: 'metadata', onclick: (ev) => ev.stopPropagation() });
+    if (abertos) abertos.set(chave, v);
+    capa.replaceWith(v);
+    v.play().catch(() => {});
+  });
+  return capa;
+}
+
+function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApagar, animar = false, aoRt = null, aoPerfilRt = null, missao = null, raios = [], aoRaio = null, videos = null, chaveVideo = null }) {
   const autor = post.personagem || {};
   const deusAutor = deusDe(post.personagem_id);
   const souDivindade = !!deusDe(euId) && post.personagem_id !== euId;
@@ -232,10 +253,7 @@ function cartaoPost(post, { euId, podeApagar, aoReagir, aoAbrir, aoPerfil, aoApa
       onclick: (e) => { e.stopPropagation(); verImagem(post.imagem_url); },
     });
   } else if (post.video_url) {
-    midia = h('video', {
-      class: 'imagem video', src: `${post.video_url}#t=0.1`, controls: true, playsinline: true, preload: 'metadata',
-      onclick: (e) => e.stopPropagation(),
-    });
+    midia = videoNoPost(post.video_url, videos, chaveVideo);
   }
 
   const nomeAutor = autor.nome || 'Campista';
@@ -325,6 +343,7 @@ function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, 
   const euId = () => (estado.ativo ? estado.ativo.id : null);
   const cartoes = new Map();
   const vistos = new Set();
+  const videos = new Map();
 
   const desenharCartao = (p) => cartaoPost(p, {
     animar: !vistos.has(chaveLista(p)) && vistos.add(chaveLista(p)) && true,
@@ -339,6 +358,8 @@ function listaPosts(ctx, { personagemId = null, guardada = null, onde, rolagem, 
     missao: m.missoes[p.id] || null,
     raios: m.raios[p.id] || [],
     aoRaio: (cartao) => lancarRaio(p.id, cartao),
+    videos,
+    chaveVideo: chaveLista(p),
   });
 
   /** 1.15: raios dos posts. Servidor sem a 1.15: nada muda. */
@@ -1335,10 +1356,12 @@ function telaPost(ctx, id) {
     }
   }
 
+  const videosDoPost = new Map();
   function desenhar() {
     const podeApagar = (dono) => dono === sb.usuarioId || estado.mestre;
     limpar(rol,
       cartaoPost(post, {
+        videos: videosDoPost, chaveVideo: post.id,
         euId: ativo.id, podeApagar: podeApagar(post.dono),
         aoReagir: reagir, aoAbrir: null,
         aoPerfil: () => ir(`perfil/${post.personagem_id}`),

@@ -3,9 +3,9 @@
 // do pai ou mãe divino(a) do personagem brilha sobre a cabeça. Nenhuma imagem é
 // guardada nem enviada: a câmera só serve para saber onde desenhar o símbolo.
 
-import { DEUSES, INDEFINIDO } from './api.js?v=8';
-import { h, limpar, botaoIcone, carregando } from './ui.js?v=8';
-import { tocar } from './imersao.js?v=11';
+import { DEUSES, INDEFINIDO } from './api.js?v=134';
+import { h, limpar, botaoIcone, carregando } from './ui.js?v=134';
+import { tocar } from './imersao.js?v=134';
 
 // ---------------------------------------------------------------- Símbolos
 

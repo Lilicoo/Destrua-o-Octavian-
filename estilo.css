@@ -325,9 +325,18 @@ img { display: block; }
 .menu-emojis .emoji:active { transform: scale(1.2); }
 .menu-emojis .emoji.escolhido { background: rgba(232, 184, 74, .25); }
 .post video.imagem { max-height: 460px; background: #000; }
+.video-capa {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; margin-top: 10px; aspect-ratio: 16 / 9; border: 1px solid var(--borda); border-radius: 14px; background: #070B18;
+  color: var(--ouro); cursor: pointer;
+}
+.video-capa.video-msg { width: 220px; max-width: 100%; margin: 2px 0 4px; }
+.video-capa-play { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--ouro); }
+.video-capa-play svg { width: 26px; height: 26px; fill: currentColor; }
 
 /* ---------------------------------------------------------------- Marcações e comentários */
 .marcacao { color: var(--ouro); font-weight: 700; }
+.barra-envio textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .barra-comentar { flex: none; background: var(--superficie); }
 .barra-comentar .barra-envio { align-items: flex-end; }
 .barra-comentar .barra-envio textarea { background: var(--superficie-alta); border-radius: 22px; padding: 10px 14px; }

@@ -9,3 +9,6 @@ Modelos prontos usados (licença CC0, domínio público, uso livre inclusive com
   Licença: https://creativecommons.org/publicdomain/zero/1.0/
 
 Motor 3D: three.js (licença MIT), Copyright 2010-2024 Three.js Authors.
+
+1.34: campistas, pássaros e o som ambiente (vento, passarinhos, grilos, fogo e água)
+foram feitos em código para a Íris; o som é sintetizado na hora, sem arquivos de terceiros.

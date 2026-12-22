@@ -121,7 +121,8 @@ export class Supabase {
     this._gravar(null);
     if (s) {
       try {
-        await this._enviar(`${this.base}/auth/v1/logout`, {
+        // Sai só deste aparelho (o padrão do servidor derrubaria a conta em todos).
+        await this._enviar(`${this.base}/auth/v1/logout?scope=local`, {
           method: 'POST', headers: { apikey: this.chave, Authorization: `Bearer ${s.access_token}` },
         });
       } catch (_) { /* tanto faz */ }
@@ -131,6 +132,9 @@ export class Supabase {
   async _renovar(antiga) {
     if (this._renovando) return this._renovando;
     this._renovando = (async () => {
+      // Outra aba pode já ter renovado: lê o que está guardado antes de pedir de novo.
+      const salvo = this.guarda.carregar();
+      if (salvo && salvo.access_token !== antiga.access_token) this.sessao = salvo;
       const atual = this.sessao;
       if (atual && atual.access_token !== antiga.access_token) return atual;
       try {
@@ -140,7 +144,8 @@ export class Supabase {
         });
         return this._gravar(this._lerSessao(obj));
       } catch (e) {
-        if (e instanceof ErroServidor && e.status >= 400 && e.status < 500) {
+        // Servidor ocupado (408/429) não é sessão inválida: não desloga por isso.
+        if (e instanceof ErroServidor && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) {
           this._gravar(null);
           throw new SessaoExpirada();
         }
@@ -805,6 +810,7 @@ export const Resposta = {
     const corpo = c ? c.corpo : (m.texto || '');
     if (m.tipo === 'foto') return corpo.trim() ? `📷 ${corpo}` : '📷 Foto';
     if (m.tipo === 'audio') return '🎤 Áudio';
+    if (m.tipo === 'video') return corpo.trim() ? `🎬 ${corpo}` : '🎬 Vídeo';
     if (m.tipo === 'figurinha') return 'Figurinha';
     return corpo;
   },

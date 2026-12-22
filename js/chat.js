@@ -1,15 +1,15 @@
 // Conversa (mensagem de Íris): texto, foto, áudio, figurinhas, dados, resposta, copiar e risquinhos de lida.
 
-import { mensagemAmigavel, Dados, Resposta, ehRaio } from './api.js?v=8';
-import {
+import { mensagemAmigavel, Dados, Resposta, ehRaio } from './api.js?v=134';
+import { verVideo,
   h, limpar, icone, botaoIcone, avatar, carregando, aviso, horaSo, diaDe, duracaoCurta, verImagem,
   avisoRapido, crescer, escolherArquivo, prepararImagem, recorteQuadrado, aoSegurar, copiarTexto, menuAcoes,
   confirmar, dialogo, CORES,
-} from './ui.js?v=8';
-import { tocar, tremer, textoRico, rascunho, guardarRascunho, trovao } from './efeitos.js?v=8';
+} from './ui.js?v=134';
+import { tocar, tremer, textoRico, rascunho, guardarRascunho, trovao } from './efeitos.js?v=134';
 import {
   ehIris, vestirConversa, efeitoIris, moedaComSaldo, CUSTO_IRIS, textoDracmas, erroImersao, tocar as tocarImersao,
-} from './imersao.js?v=11';
+} from './imersao.js?v=134';
 
 const MAX_SEGUNDOS = 300;
 
@@ -146,6 +146,16 @@ export function telaChat(app, ctx, outroId) {
     return cartao;
   }
 
+  let tocandoAgora = null; // um áudio por vez, como no app
+
+  /** Vídeo que veio do app Android (antes o balão ficava só com a hora). Só baixa quando tocar. */
+  function videoMsg(url) {
+    const capa = h('button', { type: 'button', class: 'video-capa video-msg', 'aria-label': 'Assistir ao vídeo' },
+      h('span', { class: 'video-capa-play' }, icone('play')), h('span', { class: 'pequeno', texto: 'Vídeo' }));
+    capa.addEventListener('click', (e) => { e.stopPropagation(); verVideo(url); });
+    return capa;
+  }
+
   function playerAudio(url, duracao, cor) {
     let audio = null;
     const botao = h('button', { type: 'button', class: 'play-audio', style: { background: cor }, 'aria-label': 'Tocar áudio' }, icone('play'));
@@ -163,10 +173,13 @@ export function telaChat(app, ctx, outroId) {
           tempo.textContent = duracaoCurta(audio.currentTime);
         });
         audio.addEventListener('ended', () => { mostrarTocando(false); barraP.firstChild.style.width = '0%'; tempo.textContent = duracaoCurta(duracao || 0); });
+        audio.addEventListener('pause', () => mostrarTocando(false));
         audio.addEventListener('error', () => { mostrarTocando(false); avisoRapido('Não deu para tocar esse áudio neste aparelho.'); });
         ctx.aoSair(() => { audio.pause(); audio.src = ''; });
       }
       if (audio.paused) {
+        if (tocandoAgora && tocandoAgora !== audio) tocandoAgora.pause();
+        tocandoAgora = audio;
         audio.play().then(() => mostrarTocando(true)).catch(() => avisoRapido('Não deu para tocar esse áudio neste aparelho.'));
       } else { audio.pause(); mostrarTocando(false); }
     });
@@ -193,6 +206,7 @@ export function telaChat(app, ctx, outroId) {
           class: 'foto-msg', src: m.midia_url, alt: 'Foto', loading: 'lazy',
           onclick: (e) => { e.stopPropagation(); verImagem(m.midia_url); },
         }) : null,
+        m.tipo === 'video' && m.midia_url ? videoMsg(m.midia_url) : null,
         m.tipo === 'audio' && m.midia_url ? playerAudio(m.midia_url, m.duracao, minha ? CORES.ouro : CORES.mar) : null,
         rolagem ? cartaoDado(rolagem, novasAqui.has(m.id)) : (corpo.trim() ? h('div', { class: 'texto-msg' }, textoRico(corpo)) : null),
         hl.el);

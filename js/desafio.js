@@ -2,7 +2,7 @@
 // Mesmas regras do core/DesafioFinal.kt do app Android. As notas saem das batidas
 // da própria gravação (sons/lira/megahair.json: [ms desde o começo da música, pista]).
 
-import { ENTRADA_MS, PISTAS } from './lira.js?v=1';
+import { ENTRADA_MS, PISTAS } from './lira.js?v=134';
 
 export const TITULO = 'MEGAHAIR';
 export const PASSA = 70;
@@ -51,7 +51,11 @@ export function tocar(comSom) {
   let dur = 0;
   let parado = false;
   let usaSom = false;
+  // iPhone: o Web Audio fica mudo com a chavinha no silencioso (e o tic-tac do Cronos deixa a sessão
+  // de áudio nesse modo). A MEGAHAIR é a música do desafio: pede "playback" enquanto ela toca.
+  const sessao = (tipo) => { try { if (navigator.audioSession) navigator.audioSession.type = tipo; } catch (_) { /* nada */ } };
   if (comSom) {
+    sessao('playback');
     try {
       ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
       // Toca um silêncio curtinho para destravar o som no iPhone.
@@ -93,6 +97,7 @@ export function tocar(comSom) {
       parado = true;
       try { if (fonte) fonte.stop(); } catch (_) { /* já parou */ }
       if (ctxAudio) ctxAudio.close().catch(() => {});
+      sessao('auto');
     },
   };
 }
