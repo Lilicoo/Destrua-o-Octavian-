@@ -5,30 +5,32 @@ import {
   Supabase, criarRepos, mensagemAmigavel, ConfirmeEmail, SessaoExpirada,
   LADOS, DEUSES, totalComentarios, reacaoDe, resumoReacoes, Marcacoes, normalizarTipo, LIMITE_BYTES,
   totalRts, rtDe, chaveLista, momento, problemaNoPost, tituloDivindade,
-} from './api.js?v=136';
+} from './api.js?v=140';
 import {
   h, limpar, icone, botaoIcone, avatar, seloLado, descricaoProgenitor, carregando, aviso, tempoRelativo,
   dialogo, confirmar, verImagem, avisoRapido, campo, crescer, escolherArquivo, prepararImagem,
   recorteQuadrado, corDoLado, comAlfa, CORES, aoSegurar, menuAcoes, copiarTexto,
-} from './ui.js?v=136';
-import { telaChat } from './chat.js?v=136';
-import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=136';
-import { iniciarCronos } from './cronos.js?v=136';
+} from './ui.js?v=140';
+import { telaChat } from './chat.js?v=140';
+import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=140';
+import { iniciarCronos } from './cronos.js?v=140';
 import {
   criarImersao, ceuDoAcampamento, iniciarImersao, telaMapa, telaLugar, telaPainelAcampamento,
   temaChale, dracmasNoPerfil, painelImersao,
-} from './imersao.js?v=136';
+} from './imersao.js?v=140';
 import {
   abaMissoes, cartaoMissaoNoPost, celebrar, seloMissao, linhaTorcida, comentarioTorcida, fasNoPerfil,
-} from './missoes.js?v=136';
+} from './missoes.js?v=140';
 import {
   tocar, tremer, ceuEstrelado, textoRico, aoTocarDuas, coracaoPulando, compartilhar, esqueletoFeed,
   interruptor, Preferencias, trovao,
-} from './efeitos.js?v=136';
-import { telaSimbolo } from './simbolo.js?v=136';
-import { telaArvore } from './arvore.js?v=136';
+} from './efeitos.js?v=140';
+import { telaSimbolo } from './simbolo.js?v=140';
+import { telaArvore } from './arvore.js?v=140';
+import { topoDoFeed } from './topo.js?v=140';
+import { abrirCarteirinha } from './carteirinha.js?v=140';
 
-export const VERSAO = '1.35';
+export const VERSAO = '1.40';
 const SERVIDOR = 'https://fpkwybioawkvqxokygch.supabase.co';
 const CHAVE = 'sb_publishable_KeZAL9zM4pxfUW2yflmPDg_3gFvAEa4';
 const EMOJIS_REACAO = ['❤️', '😂', '😮', '😢', '😡', '🔥', '⚡', '👍'];
@@ -819,6 +821,13 @@ function telaPrincipal(ctx, aba) {
 function abaFeed(ctx, area, topo) {
   const rol = h('div', { class: 'rolagem com-fab' });
   const lista = h('div', {});
+  // 1.40: a pintura do topo, com quem está por aí (só quando há pintura).
+  let lugares = [];
+  const quadro = topoDoFeed(() => ({ nome: estado.ativo.nome, lugares }));
+  if (quadro) {
+    rol.append(quadro);
+    ctx.repetir(120_000, async () => { lugares = await imersao.lugares(); quadro.atualizar(); }, true);
+  }
   rol.append(lista);
   const atualizar = h('button', { type: 'button', class: 'botao-icone', 'aria-label': 'Atualizar o feed' }, icone('trocar'));
   topo.firstChild.replaceWith(atualizar);
@@ -1089,6 +1098,13 @@ function perfilConteudo(ctx, area, id, abaEu) {
             h('button', { type: 'button', class: 'botao contorno', texto: '⭐ Árvore de habilidades', onclick: () => { tocar('clique'); ir(`arvore/${p.id}`); } })) : null,
           meu ? h('div', { class: 'botoes', style: { marginTop: '10px' } },
             h('button', { type: 'button', class: 'botao contorno', texto: '✨ Ver meu símbolo na câmera', onclick: () => { tocar('clique'); ir(`simbolo/${p.id}`); } })) : null,
+          meu ? h('div', { class: 'botoes', style: { marginTop: '10px' } },
+            h('button', { type: 'button', class: 'botao contorno', texto: 'Carteirinha de campista', onclick: () => { tocar('clique'); abrirCarteirinha(async () => ({
+              p,
+              contagem: await repos.rede.contagem(p.id).catch(() => null),
+              popularidade: await repos.missoes.perfil(p.id).catch(() => null),
+              deusTitulo: deus ? tituloDivindade(deus) : null,
+            })); } })) : null,
           deus && !meu && ativo ? h('div', { class: 'botoes', style: { marginTop: '10px' } }, botaoSilenciar) : null,
           erroDivino,
           meu ? cartaoTitular(ctx, p) : null,

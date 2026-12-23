@@ -2,7 +2,7 @@
 // Mesmas regras do core/DesafioFinal.kt do app Android. As notas saem das batidas
 // da própria gravação (sons/lira/megahair.json: [ms desde o começo da música, pista]).
 
-import { ENTRADA_MS, PISTAS } from './lira.js?v=136';
+import { ENTRADA_MS, PISTAS } from './lira.js?v=140';
 
 export const TITULO = 'MEGAHAIR';
 export const PASSA = 70;
@@ -24,7 +24,7 @@ let buffer = null;
 /** Notas com a entrada na frente, em ordem. */
 export async function carregarMapa() {
   if (mapa) return mapa;
-  const r = await fetch('sons/lira/megahair.json?v=132');
+  const r = await fetch('sons/lira/megahair.json?v=140');
   const j = await r.json();
   mapa = j.notas.map(([ms, p]) => ({ ms: ENTRADA_MS + ms, pista: Math.max(0, Math.min(PISTAS - 1, p)) }))
     .sort((a, b) => a.ms - b.ms || a.pista - b.pista);
@@ -34,7 +34,7 @@ export async function carregarMapa() {
 /** Baixa o MP3 cedo (sem decodificar), para o "Tocar" responder rápido. */
 export function preBaixar() {
   if (bytes) return bytes;
-  bytes = fetch('sons/lira/megahair.mp3?v=132').then((r) => { if (!r.ok) throw new Error('som'); return r.arrayBuffer(); });
+  bytes = fetch('sons/lira/megahair.mp3?v=140').then((r) => { if (!r.ok) throw new Error('som'); return r.arrayBuffer(); });
   bytes.catch(() => { bytes = null; });
   return bytes;
 }

@@ -4,11 +4,11 @@
 
 import {
   mensagemAmigavel, filtrarContatos, atalhosDe, ELENCO_PERCY, uuid,
-} from './api.js?v=136';
+} from './api.js?v=140';
 import {
   h, limpar, icone, botaoIcone, avatar, carregando, aviso, horaSo, avisoRapido, crescer, dialogo, CORES,
-} from './ui.js?v=136';
-import { tocar, textoRico, interruptor } from './efeitos.js?v=136';
+} from './ui.js?v=140';
+import { tocar, textoRico, interruptor } from './efeitos.js?v=140';
 
 const imagemDe = (c) => (c && c.chave === ELENCO_PERCY ? 'img/percy.webp' : null);
 

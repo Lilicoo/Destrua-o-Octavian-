@@ -126,18 +126,14 @@ export function avatar(fotoUrl, nome, lado, tamanho = 44, aoClicar = null) {
 export function seloLado(lado) {
   const cor = corDoLado(lado);
   return h('span', {
-    class: 'selo', texto: String(lado || '').toUpperCase(),
-    style: {
-      color: cor, borderColor: comAlfa(cor, 0.7),
-      background: `linear-gradient(to bottom, ${comAlfa(cor, 0.32)}, ${comAlfa(cor, 0.1)})`,
-      boxShadow: `0 2px 6px ${comAlfa(cor, 0.3)}, inset 0 1px 0 rgba(255, 255, 255, .18)`,
-    },
+    class: 'selo', texto: String(lado || ''),
+    style: { color: cor, background: comAlfa(cor, 0.16) },
   });
 }
 
 export function descricaoProgenitor(progenitor, chale) {
-  if (!progenitor || progenitor === 'Indefinido') return `Indefinido${chale != null ? ` · Chalé ${chale}` : ''}`;
-  return chale != null ? `Filho(a) de ${progenitor} · Chalé ${chale}` : `Filho(a) de ${progenitor}`;
+  if (!progenitor || progenitor === 'Indefinido') return `Indefinido${chale != null ? `, chalé ${chale}` : ''}`;
+  return chale != null ? `Filho(a) de ${progenitor}, chalé ${chale}` : `Filho(a) de ${progenitor}`;
 }
 
 // ---------------------------------------------------------------- Estados
@@ -163,12 +159,15 @@ const mesmoDia = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() =
 export function tempoRelativo(iso) {
   const t = dataDe(iso);
   if (!t) return '';
-  const s = Math.max(0, (Date.now() - t.getTime()) / 1000);
+  const agora = new Date();
+  const s = Math.max(0, (agora.getTime() - t.getTime()) / 1000);
   if (s < 60) return 'agora';
   if (s < 3600) return `${Math.floor(s / 60)} min`;
   if (s < 86400) return `${Math.floor(s / 3600)} h`;
-  const dias = Math.floor(s / 86400);
-  if (dias < 2) return 'ontem';
+  // 1.40: "ontem" e "N dias" contam dias do calendário (35 h atrás pode ser anteontem).
+  const meiaNoite = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const dias = Math.round((meiaNoite(agora) - meiaNoite(t)) / 86400000);
+  if (dias <= 1) return 'ontem';
   if (dias < 7) return `${dias} dias`;
   return t.toLocaleDateString(ptBR, { day: 'numeric', month: 'short' }).replace('.', '');
 }

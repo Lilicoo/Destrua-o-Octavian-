@@ -4,11 +4,12 @@
 // Íris 1.25: nível 2, a Lira de Apolo (minijogo de ritmo, partituras em lira.js).
 // Íris 1.32: desafio final do nível 2, a música MEGAHAIR (regras em desafio.js).
 
-import { mensagemAmigavel, INDEFINIDO } from './api.js?v=136';
-import { h, limpar, botaoIcone, carregando } from './ui.js?v=136';
-import { Preferencias } from './efeitos.js?v=136';
-import * as Lira from './lira.js?v=136';
-import * as Desafio from './desafio.js?v=136';
+import { mensagemAmigavel, INDEFINIDO } from './api.js?v=140';
+import { h, limpar, botaoIcone, carregando } from './ui.js?v=140';
+import { Preferencias } from './efeitos.js?v=140';
+import * as Lira from './lira.js?v=140';
+import * as Desafio from './desafio.js?v=140';
+import { jogoVentos, RITMOS_VENTOS } from './ventos.js?v=140';
 
 // ---------------------------------------------------------------- Regras (iguais ao core/Arvore.kt)
 
@@ -79,6 +80,24 @@ const FALAS_DESAFIO = [
   'Acerte pelo menos 70% das notas. Se conseguir, eu mesma vou aparecer para comemorar.',
 ];
 
+const FALAS_VENTOS = [
+  'Agora o nível 3: os Quatro Ventos. Eles sopram numa ordem e você repete.',
+  'A ordem cresce e acelera. A cada cinco sopros os ventos mudam de lugar, e um erro volta para o começo.',
+  'Toque no nível 3 para começar.',
+];
+const FALAS_TEMPESTADE = [
+  'Um milhão de pontos. Agora vem a Tempestade.',
+  'Quinze sopros seguidos, sem errar nenhum. Aqui não tem fôlego nem ponto, só memória.',
+];
+
+// Nome, rótulo e textos de cada jogo da árvore.
+const JOGOS = {
+  lira: { nivel: 2, etiqueta: 'A LIRA', rotulo: 'NÍVEL 2 · A LIRA DE APOLO', enigma: 'O ENIGMA DA LIRA',
+    ritmo: 'Quanto tempo por dia você quer tocar a lira? Dá para trocar uma vez por dia.' },
+  ventos: { nivel: 3, etiqueta: 'OS VENTOS', rotulo: 'NÍVEL 3 · OS QUATRO VENTOS', enigma: 'O ENIGMA DOS VENTOS',
+    ritmo: 'Quanto tempo por dia você quer ouvir os ventos? Dá para trocar uma vez por dia.' },
+};
+
 // ---------------------------------------------------------------- Servidor
 
 const api = (sb) => ({
@@ -86,6 +105,8 @@ const api = (sb) => ({
   ritmo: (p, m) => sb.rpc('arvore_ritmo', { p_personagem: p, p_ritmo: m }),
   cortar: (p, t, c) => sb.rpc('arvore_cortar', { p_personagem: p, p_toques: t, p_cortes: c }),
   tocar: (p, n, pts) => sb.rpc('arvore_tocar', { p_personagem: p, p_notas: n, p_pontos: pts }),
+  soprar: (p, n, pts) => sb.rpc('arvore_soprar', { p_personagem: p, p_sopros: n, p_pontos: pts }),
+  tempestade: (p, maior) => sb.rpc('arvore_tempestade', { p_personagem: p, p_maior: maior }),
   desafio: (p, pts, prec) => sb.rpc('arvore_desafio', { p_personagem: p, p_pontos: pts, p_precisao: Math.round(prec * 100) / 100 }),
   responder: (p, r) => sb.rpc('arvore_enigma', { p_personagem: p, p_resposta: String(r).slice(0, 120) }),
 });
@@ -168,16 +189,19 @@ export function telaArvore(app, ctx, personagemId) {
   function cabecalho() {
     const c = h('div', { class: 'arv-cabecalho' });
     const lira = estado.nivel === 2 && estado.jogo === 'lira';
-    if (estado.nivel === 1 || lira) {
+    const ventos = estado.nivel === 3 && estado.jogo === 'ventos';
+    if (estado.nivel === 1 || lira || ventos) {
       const faltam = Math.max(0, estado.meta - estado.cortes);
       const ritmo = estado.ritmo == null ? null : h('div', { class: 'arv-ritmo' },
         h('span', { texto: `Ritmo: ${estado.ritmo === 60 ? '1 hora' : `${estado.ritmo} minutos`} por dia` }),
         estado.pode_trocar_ritmo ? h('button', { type: 'button', class: 'arv-link', texto: 'Trocar', onclick: escolherRitmo }) : null);
-      const frase = estado.desafio_aberto && lira ? 'Falta o desafio final: a música MEGAHAIR.' : estado.enigma_aberto
-        ? (lira ? 'A Lira está completa. Falta o enigma.' : 'As maçãs acabaram. Falta o enigma.')
-        : (lira ? `Faltam ${fmt(faltam)} de harmonia.` : `Faltam ${fmt(faltam)} maçãs.`);
+      const frase = estado.desafio_aberto && lira ? 'Falta o desafio final: a música MEGAHAIR.'
+        : estado.desafio_aberto && ventos ? 'Falta o desafio final: a Tempestade.'
+          : estado.enigma_aberto
+            ? (lira ? 'A Lira está completa. Falta o enigma.' : ventos ? 'Os ventos estão completos. Falta o enigma.' : 'As maçãs acabaram. Falta o enigma.')
+            : (lira ? `Faltam ${fmt(faltam)} de harmonia.` : ventos ? `Faltam ${fmt(faltam)} pontos.` : `Faltam ${fmt(faltam)} maçãs.`);
       c.append(h('div', { class: 'arv-cartao' },
-        h('div', { class: 'arv-rotulo', texto: lira ? 'NÍVEL 2 · A LIRA DE APOLO' : 'NÍVEL 1 · O POMAR' }),
+        h('div', { class: 'arv-rotulo', texto: lira || ventos ? JOGOS[estado.jogo].rotulo : 'NÍVEL 1 · O POMAR' }),
         h('div', { class: 'arv-grande', texto: frase }),
         h('div', { class: 'arv-barra' }, h('div', { style: { width: `${estado.meta ? Math.min(100, (estado.cortes / estado.meta) * 100) : 0}%` } })),
         ritmo,
@@ -214,7 +238,7 @@ export function telaArvore(app, ctx, personagemId) {
       texto: String(n),
       onclick: () => tocarNivel(n),
     });
-    const etiqueta = atual ? h('span', { class: 'arv-etiqueta', style: x > 50 ? { right: `${100 - x + 9}%` } : { left: `${x + 9}%` }, texto: n === 1 ? 'O POMAR' : n === 2 && estado.jogo === 'lira' ? 'A LIRA' : 'EM BREVE' }) : null;
+    const etiqueta = atual ? h('span', { class: 'arv-etiqueta', style: x > 50 ? { right: `${100 - x + 9}%` } : { left: `${x + 9}%` }, texto: n === 1 ? 'O POMAR' : JOGOS[estado.jogo]?.nivel === n ? JOGOS[estado.jogo].etiqueta : 'EM BREVE' }) : null;
     return h('div', { class: 'arv-linha' }, linha, bola, etiqueta);
   }
 
@@ -227,6 +251,10 @@ export function telaArvore(app, ctx, personagemId) {
     else if (n === 2 && e.nivel === 2 && e.jogo === 'lira' && e.desafio_aberto) { jogarDesafio(); if (!e.desafio_pontos) falar(FALAS_DESAFIO); }
     else if (n === 2 && e.nivel === 2 && e.jogo === 'lira' && e.enigma_aberto) mostrarEnigma();
     else if (n === 2 && e.nivel === 2 && e.jogo === 'lira') jogarLira();
+    else if (n === 3 && e.nivel === 3 && e.jogo === 'ventos' && e.ritmo == null) escolherRitmo();
+    else if (n === 3 && e.nivel === 3 && e.jogo === 'ventos' && e.desafio_aberto) { jogarVentos(true); if (!e.desafio_pontos) falar(FALAS_TEMPESTADE); }
+    else if (n === 3 && e.nivel === 3 && e.jogo === 'ventos' && e.enigma_aberto) mostrarEnigma();
+    else if (n === 3 && e.nivel === 3 && e.jogo === 'ventos') jogarVentos(false);
     else if (n === e.nivel) falar([`O nível ${n} ainda está sendo preparado. Eu aviso quando abrir.`]);
     else if (n > e.nivel) falar([`Calma. Um nível de cada vez. Esse aí é da era ${eraDo(n).nome}.`]);
     else falar(['Esse você já passou. Olhe as habilidades lá em cima.']);
@@ -240,8 +268,8 @@ export function telaArvore(app, ctx, personagemId) {
     fundo.onclick = (ev) => { if (ev.target === fundo) fechar(); };
     const caixa = h('div', { class: 'arv-ritmos' },
       h('div', { class: 'arv-pixel-titulo', texto: 'ESCOLHA O SEU RITMO' }),
-      h('p', { texto: estado.jogo === 'lira' ? 'Quanto tempo por dia você quer tocar a lira? Dá para trocar uma vez por dia.' : 'Quanto tempo por dia você quer cortar maçãs? Dá para trocar uma vez por dia.' }),
-      ...(estado.jogo === 'lira' ? Lira.RITMOS_LIRA : RITMOS).map((r) => h('button', {
+      h('p', { texto: JOGOS[estado.jogo]?.ritmo || 'Quanto tempo por dia você quer cortar maçãs? Dá para trocar uma vez por dia.' }),
+      ...(estado.jogo === 'lira' ? Lira.RITMOS_LIRA : estado.jogo === 'ventos' ? RITMOS_VENTOS : RITMOS).map((r) => h('button', {
         type: 'button', class: `arv-opcao${estado.ritmo === r.minutos ? ' escolhida' : ''}`,
         onclick: async () => {
           try {
@@ -249,7 +277,8 @@ export function telaArvore(app, ctx, personagemId) {
             fechar();
             chip(SOM.combo);
             if (!ctx.viva) return;
-            if (!estado.cortes) { if (estado.jogo === 'lira') jogarLira(); else jogar(); } else mostrarArvore();
+            if (estado.jogo === 'ventos') { mostrarArvore(); falar(['Fechado. Ouça com atenção e repita na mesma ordem. Toque no nível 3.']); }
+            else if (!estado.cortes) { if (estado.jogo === 'lira') jogarLira(); else jogar(); } else mostrarArvore();
           } catch (e) { fechar(); falar([erroArvore(e)]); }
         },
       }, h('div', { class: 'arv-opcao-titulo', texto: `▶ ${r.titulo.toUpperCase()}` }), h('div', { texto: r.vantagem }))),
@@ -962,6 +991,35 @@ export function telaArvore(app, ctx, personagemId) {
     intro();
   }
 
+  // ------------------------------------------------ Os Quatro Ventos (nível 3)
+
+  let ventosAtual = null;
+  sairDoJogo.push(() => ventosAtual?.parar());
+
+  function jogarVentos(tempestade) {
+    ventosAtual?.parar();
+    ventosAtual = jogoVentos({
+      estado, tempestade, fmt, tempoTexto, estaminaEstimada, minutosParaEncher,
+      enviar: (n, pts) => srv.soprar(personagemId, n, pts),
+      enviarTempestade: (maior) => srv.tempestade(personagemId, maior),
+      aoMudar: (novo) => { estado = novo; },
+      aoSair: () => mostrarArvore(),
+      aoTerminar: (novo) => {
+        estado = novo;
+        chip(SOM.nivel);
+        if (!ctx.viva) return;
+        if (!tempestade && novo.desafio_aberto) { jogarVentos(true); falar(FALAS_TEMPESTADE); return; }
+        mostrarEnigma();
+        falar(tempestade
+          ? ['Quinze sopros sem errar. Nem os ventos acreditaram.', 'Falta o enigma. Ele fala de quem é pai deles.']
+          : ['Um milhão de pontos. Os ventos já respondem a você.', 'Agora o enigma.']);
+      },
+    });
+    limpar(raiz, ventosAtual.no);
+    // A fala anterior não fica por cima do jogo.
+    marina = null;
+  }
+
   // ------------------------------------------------ enigma
 
   function mostrarEnigma() {
@@ -980,7 +1038,10 @@ export function telaArvore(app, ctx, personagemId) {
           if (!ctx.viva) return;
           mostrarArvore();
           const passou = novo.nivel - 1;
-          falar(passou === 2 ? [
+          falar(passou === 3 ? [
+            `Os quatro ventos e o pai deles. Quem tem ${sangue(novo.deus)} não podia errar essa.`,
+            `Mais uma parte acordou. Olhe o que ${quemDeu(novo.deus)} liberou.`,
+          ] : passou === 2 ? [
             `Um milhão de notas e a resposta certa. Delfos ficaria orgulhosa de quem tem ${sangue(novo.deus)}.`,
             `O seu sangue está acordando de verdade. Olhe o que ${quemDeu(novo.deus)} liberou agora.`,
           ] : [
@@ -990,7 +1051,7 @@ export function telaArvore(app, ctx, personagemId) {
             'Agora o nível 2: a Lira de Apolo. Aqui não basta força, tem que ter ritmo.',
             'As notas descem e você toca quando elas passam pela linha dourada. Um milhão de harmonia e outro enigma.',
             'Escolha o seu ritmo de novo, se quiser. Toque no nível 2 para começar.',
-          ]) : null);
+          ]) : novo.jogo === 'ventos' ? () => falar(FALAS_VENTOS) : null);
           return;
         }
         chip(SOM.erro);
@@ -1002,7 +1063,7 @@ export function telaArvore(app, ctx, personagemId) {
     botao.onclick = enviar;
     campo.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') enviar(); });
     limpar(raiz, h('div', { class: 'arv-jogo arv-enigma' },
-      h('header', { class: 'arv-jogo-topo' }, botaoIcone('voltar', 'Voltar', () => mostrarArvore()), h('span', { texto: estado.jogo === 'lira' ? 'O ENIGMA DA LIRA' : 'O ENIGMA DO POMAR' })),
+      h('header', { class: 'arv-jogo-topo' }, botaoIcone('voltar', 'Voltar', () => mostrarArvore()), h('span', { texto: JOGOS[estado.jogo]?.enigma || 'O ENIGMA DO POMAR' })),
       h('div', { class: 'arv-enigma-texto', texto: estado.enigma || '' }),
       campo, botao, retorno));
     if (marina) raiz.append(marina);
