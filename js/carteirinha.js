@@ -1,7 +1,7 @@
 // Íris 1.40: a carteirinha de campista, uma imagem para mandar no WhatsApp (mesma do app Android).
 // Usa só o que já aparece no perfil, nunca o nome de quem joga.
 
-import { h, dialogo, avisoRapido, iniciais, descricaoProgenitor, carregando, limpar } from './ui.js?v=140';
+import { h, dialogo, avisoRapido, iniciais, descricaoProgenitor, carregando, limpar } from './ui.js?v=143';
 
 const LARGURA = 1080; const ALTURA = 1350; const OURO = '#D9AA4F';
 const SERIFA = 'Georgia, "Times New Roman", serif';

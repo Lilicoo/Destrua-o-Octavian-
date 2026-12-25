@@ -1,8 +1,8 @@
 // Íris 1.40: o topo do Feed, igual ao app: uma pintura de museu em domínio público, o crédito do
 // pintor e a saudação embaixo, sem nada desenhado por cima. Sem pintura, o topo fica sem nada.
 
-import { h } from './ui.js?v=140';
-import { agoraBrasilia } from './imersao.js?v=140';
+import { h } from './ui.js?v=143';
+import { agoraBrasilia } from './imersao.js?v=143';
 
 /** { arquivo: 'img/pintura-feed.webp', credito: '...' } quando a imagem estiver em img/. */
 const PINTURA = null;

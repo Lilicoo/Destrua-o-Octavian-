@@ -2,8 +2,8 @@
 // Android (core/Ventos.kt): a sequência cresce e acelera, um erro volta para o
 // começo e, a cada 5 sopros, o disco gira. O servidor confere os pontos.
 
-import { h, botaoIcone } from './ui.js?v=140';
-import { Preferencias } from './efeitos.js?v=140';
+import { h, botaoIcone } from './ui.js?v=143';
+import { Preferencias } from './efeitos.js?v=143';
 
 export const NOMES = ['Bóreas', 'Euro', 'Noto', 'Zéfiro']; // norte, leste, sul, oeste
 export const TEMPESTADE = 15;

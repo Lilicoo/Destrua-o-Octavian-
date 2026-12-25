@@ -41,6 +41,10 @@ export function mensagemAmigavel(e) {
       const i = m.indexOf(`${pref}:`);
       if (i >= 0) return e.message.slice(i + pref.length + 1).trim();
     }
+    if (m.includes('iris_grupo')) { // 1.43
+      const i = m.indexOf('iris_grupo:');
+      return i >= 0 ? e.message.slice(i + 'iris_grupo:'.length).trim() : 'Não deu certo.';
+    }
     if (m.includes('iris_mestre')) return 'Só o mestre pode fazer isso.';
     if (m.includes('iris_devagar')) return 'Calma! Muitas ações seguidas. Espere um minuto e tente de novo.';
     if (m.includes('seguidores_nao_a_si')) return 'Não dá para seguir a si mesmo.';

@@ -5,32 +5,34 @@ import {
   Supabase, criarRepos, mensagemAmigavel, ConfirmeEmail, SessaoExpirada,
   LADOS, DEUSES, totalComentarios, reacaoDe, resumoReacoes, Marcacoes, normalizarTipo, LIMITE_BYTES,
   totalRts, rtDe, chaveLista, momento, problemaNoPost, tituloDivindade,
-} from './api.js?v=140';
+} from './api.js?v=143';
 import {
   h, limpar, icone, botaoIcone, avatar, seloLado, descricaoProgenitor, carregando, aviso, tempoRelativo,
   dialogo, confirmar, verImagem, avisoRapido, campo, crescer, escolherArquivo, prepararImagem,
   recorteQuadrado, corDoLado, comAlfa, CORES, aoSegurar, menuAcoes, copiarTexto,
-} from './ui.js?v=140';
-import { telaChat } from './chat.js?v=140';
-import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=140';
-import { iniciarCronos } from './cronos.js?v=140';
+} from './ui.js?v=143';
+import { telaChat } from './chat.js?v=143';
+import { criarGrupos, ehGrupo, linhaDoGrupo, telaGrupo } from './grupo.js?v=143'; // 1.43
+import { telaDadosGrupo } from './grupo-dados.js?v=143';
+import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=143';
+import { iniciarCronos } from './cronos.js?v=143';
 import {
   criarImersao, ceuDoAcampamento, iniciarImersao, telaMapa, telaLugar, telaPainelAcampamento,
   temaChale, dracmasNoPerfil, painelImersao,
-} from './imersao.js?v=140';
+} from './imersao.js?v=143';
 import {
   abaMissoes, cartaoMissaoNoPost, celebrar, seloMissao, linhaTorcida, comentarioTorcida, fasNoPerfil,
-} from './missoes.js?v=140';
+} from './missoes.js?v=143';
 import {
   tocar, tremer, ceuEstrelado, textoRico, aoTocarDuas, coracaoPulando, compartilhar, esqueletoFeed,
   interruptor, Preferencias, trovao,
-} from './efeitos.js?v=140';
-import { telaSimbolo } from './simbolo.js?v=140';
-import { telaArvore } from './arvore.js?v=140';
-import { topoDoFeed } from './topo.js?v=140';
-import { abrirCarteirinha } from './carteirinha.js?v=140';
+} from './efeitos.js?v=143';
+import { telaSimbolo } from './simbolo.js?v=143';
+import { telaArvore } from './arvore.js?v=143';
+import { topoDoFeed } from './topo.js?v=143';
+import { abrirCarteirinha } from './carteirinha.js?v=143';
 
-export const VERSAO = '1.40';
+export const VERSAO = '1.43';
 const SERVIDOR = 'https://fpkwybioawkvqxokygch.supabase.co';
 const CHAVE = 'sb_publishable_KeZAL9zM4pxfUW2yflmPDg_3gFvAEa4';
 const EMOJIS_REACAO = ['❤️', '😂', '😮', '😢', '😡', '🔥', '⚡', '👍'];
@@ -47,6 +49,7 @@ const guardaAtivo = guarda('iris.ativo');
 const sb = new Supabase({ url: SERVIDOR, chave: CHAVE, guarda: guardaSessao });
 const repos = criarRepos(sb);
 const imersao = criarImersao(sb); // 1.16
+const grupos = criarGrupos(sb); // 1.43
 
 export const estado = {
   ativo: guardaAtivo.carregar(),
@@ -59,6 +62,8 @@ export const estado = {
   campistasEm: 0,
   divindades: {}, // 1.15: personagem_id -> deus
   silenciadas: new Set(), // divindades cujos raios eu não quero receber
+  grupoAberto: null, // 1.43: a última conversa de grupo, para voltar no mesmo ponto
+  marinaExplicou: false,
 };
 
 /** 1.15: quem é divindade e quem eu silenciei. Servidor sem a 1.15: fica vazio. */
@@ -77,6 +82,7 @@ function definirAtivo(p) {
   guardaAtivo.salvar(p || null);
   estado.feed = null;
   estado.naoLidas = 0;
+  estado.grupoAberto = null;
 }
 
 async function campistas() {
@@ -121,7 +127,7 @@ function novoContexto() {
   const fim = [];
   let viva = true;
   const ctx = {
-    sb, repos, imersao, estado, ir, voltar, definirAtivo, campistas,
+    sb, repos, imersao, grupos, estado, ir, voltar, definirAtivo, campistas,
     get viva() { return viva; },
     aoSair(fn) { fim.push(fn); },
     repetir(ms, fn, imediato = false) {
@@ -140,7 +146,7 @@ function novoContexto() {
   return ctx;
 }
 
-const PRECISA_ATIVO = new Set(['feed', 'campistas', 'missoes', 'mensagens', 'eu', 'post', 'perfil', 'chat', 'elenco', 'mapa', 'lugar', 'acampamento', 'simbolo', 'arvore']);
+const PRECISA_ATIVO = new Set(['feed', 'campistas', 'missoes', 'mensagens', 'eu', 'post', 'perfil', 'chat', 'grupo', 'elenco', 'mapa', 'lugar', 'acampamento', 'simbolo', 'arvore']);
 
 function mostrar() {
   if (telaAtual) telaAtual.encerrar();
@@ -168,7 +174,8 @@ function mostrar() {
       if (r[1] === 'missao') return telaNovoPost(ctx, r[2]);
       return telaPost(ctx, r[1]);
     case 'perfil': return telaPerfil(ctx, r[1]);
-    case 'chat': return telaChat(app, ctx, r[1]);
+    case 'chat': return ehGrupo(r[1]) ? telaGrupo(app, ctx, r[1]) : telaChat(app, ctx, r[1]);
+    case 'grupo': return ehGrupo(r[1]) ? telaDadosGrupo(app, ctx, r[1]) : ir('mensagens', true);
     case 'elenco': return r[1] ? telaElencoChat(app, ctx, r[1]) : telaElenco(app, ctx);
     case 'mapa': return telaMapa(app, ctx);
     case 'lugar': return r[1] ? telaLugar(app, ctx, r[1]) : ir('mapa', true);
@@ -807,9 +814,10 @@ function telaPrincipal(ctx, aba) {
 
   ctx.repetir(20_000, async () => {
     if (aba === 'mensagens') return;
-    const c = await repos.mensagens.conversas(ativo.id);
-    if (ctx.viva) mostrarNaoLidas(c.reduce((t, x) => t + (x.nao_lidas || 0), 0));
+    const [c, g] = await Promise.all([repos.mensagens.conversas(ativo.id), grupos.meus(ativo.id).catch(() => [])]);
+    if (ctx.viva) mostrarNaoLidas(c.reduce((t, x) => t + (x.nao_lidas || 0), 0) + grupos.naoLidas(g));
   }, true);
+  cairNoGrupo(ctx);
 
   if (aba === 'feed') abaFeed(ctx, area, topo);
   else if (aba === 'campistas') abaCampistas(ctx, area);
@@ -943,6 +951,15 @@ export function linhaCampista(p, aoClicar) {
     seloLado(p.lado));
 }
 
+/** 1.43: na primeira vez que a pessoa abre a versão nova, cai direto no grupo das cenas. */
+async function cairNoGrupo(ctx) {
+  if (estado.marinaExplicou) return;
+  try {
+    const g = (await grupos.meus(estado.ativo.id)).find((x) => x.dentro && x.apresentar);
+    if (g && ctx.viva && !estado.marinaExplicou) ir(`chat/${g.id}`);
+  } catch (_) { /* fica para a próxima */ }
+}
+
 function abaConversas(ctx, area, aoContar) {
   const ativo = estado.ativo;
   const rol = h('div', { class: 'rolagem com-fab' });
@@ -954,18 +971,21 @@ function abaConversas(ctx, area, aoContar) {
   limpar(conteudo, carregando());
   let tem = false;
   let ultimaLista = [];
+  let meusGrupos = []; // 1.43
   entradaBusca.addEventListener('input', () => desenharLista());
 
   function desenharLista() {
     const termo = entradaBusca.value.trim().toLowerCase();
     caixaBusca.hidden = ultimaLista.length <= 3 && !termo;
-    const lista = termo ? ultimaLista.filter((c) => String(c.outro_nome || '').toLowerCase().includes(termo)) : ultimaLista;
+    const lista = [...ultimaLista, ...meusGrupos.map((g) => ({ grupo: g, outro_nome: g.nome, ultimo_em: g.ultimo_em || '' }))]
+      .filter((c) => !termo || String(c.outro_nome || '').toLowerCase().includes(termo))
+      .sort((a, b) => new Date(b.ultimo_em || 0) - new Date(a.ultimo_em || 0));
     if (!lista.length) {
       limpar(conteudo, h('div', { class: 'suave centro', style: { padding: '24px' }, texto: 'Nenhuma conversa com esse nome.' }));
       return;
     }
     const topo = rol.scrollTop;
-    limpar(conteudo, h('div', { style: { padding: '6px 10px', display: 'flex', flexDirection: 'column', gap: '8px' } }, cartaoContatosAutomaticos(() => ir('elenco')), lista.map((c) => h('button', {
+    limpar(conteudo, h('div', { style: { padding: '6px 10px', display: 'flex', flexDirection: 'column', gap: '8px' } }, cartaoContatosAutomaticos(() => ir('elenco')), lista.map((c) => (c.grupo ? linhaDoGrupo(c.grupo, ativo.id, () => ir(`chat/${c.grupo.id}`)) : h('button', {
         type: 'button', class: 'conversa', onclick: () => ir(`chat/${c.outro_id}`),
       },
       avatar(c.outro_foto, c.outro_nome, c.outro_lado, 52),
@@ -976,17 +996,18 @@ function abaConversas(ctx, area, aoContar) {
         h('div', { class: `cortar${c.nao_lidas > 0 ? '' : ' suave'}`, texto: (c.ultimo_de === ativo.id ? 'Você: ' : '') + (c.ultimo_texto || '') })),
       h('div', { class: 'lado-dir' },
         h('span', { class: 'suave pequeno', texto: tempoRelativo(c.ultimo_em) }),
-        c.nao_lidas > 0 ? h('span', { class: 'bolinha', texto: String(c.nao_lidas) }) : null)))));
+        c.nao_lidas > 0 ? h('span', { class: 'bolinha', texto: String(c.nao_lidas) }) : null))))));
     rol.scrollTop = topo;
   }
 
   async function atualizar() {
     try {
-      const lista = await repos.mensagens.conversas(ativo.id);
+      const [lista, g] = await Promise.all([repos.mensagens.conversas(ativo.id), grupos.meus(ativo.id).catch(() => meusGrupos)]);
       if (!ctx.viva) return;
       tem = true;
-      aoContar(lista.reduce((t, c) => t + (c.nao_lidas || 0), 0));
-      if (!lista.length) {
+      meusGrupos = g;
+      aoContar(lista.reduce((t, c) => t + (c.nao_lidas || 0), 0) + grupos.naoLidas(g));
+      if (!lista.length && !g.length) {
         caixaBusca.hidden = true;
         limpar(conteudo, h('div', { style: { padding: '6px 10px' } }, cartaoContatosAutomaticos(() => ir('elenco'))),
           aviso('Nenhuma mensagem de Íris', 'Abra o perfil de um campista e toque em "Mensagem de Íris" para começar uma conversa.', 'Procurar campistas', () => ir('campistas', true)));
@@ -1451,8 +1472,25 @@ function telaPost(ctx, id) {
 let ultimaOlhada = new Date().toISOString();
 const vistas = new Set();
 
+/** 1.43: grupo com os avisos ligados mostra o recado de mensagem nova enquanto o site está aberto. */
+const avisadas = new Map();
+async function olharGrupos() {
+  const eu = estado.ativo;
+  if (!sb.sessao || document.hidden || !eu || !(grupos.lista[eu.id] || []).some((g) => g.dentro && !g.silenciado)) return;
+  const r = rota();
+  let l;
+  try { l = await grupos.meus(eu.id); } catch (_) { return; }
+  for (const g of l) {
+    if (!g.dentro || g.silenciado || !g.nao_lidas || g.ultimo_de === eu.id || g.ultimo_tipo === 'sistema') continue;
+    if (avisadas.get(g.id) === g.ultimo_em || ['mensagens', 'grupo'].includes(r[0]) || (r[0] === 'chat' && r[1] === g.id)) continue;
+    avisadas.set(g.id, g.ultimo_em);
+    avisoRapido(`${g.ultimo_nome ? `${g.ultimo_nome} em ` : ''}${g.nome}: ${g.nao_lidas === 1 ? '1 mensagem nova' : `${g.nao_lidas} mensagens novas`}`, () => ir(`chat/${g.id}`));
+  }
+}
+
 async function olharNovidades() {
   if (!sb.sessao || document.hidden) return;
+  olharGrupos();
   const desde = ultimaOlhada;
   let lista;
   try { lista = await repos.sistema.novidades(desde); } catch (_) { return; }
