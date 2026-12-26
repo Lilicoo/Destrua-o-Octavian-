@@ -5,34 +5,34 @@ import {
   Supabase, criarRepos, mensagemAmigavel, ConfirmeEmail, SessaoExpirada,
   LADOS, DEUSES, totalComentarios, reacaoDe, resumoReacoes, Marcacoes, normalizarTipo, LIMITE_BYTES,
   totalRts, rtDe, chaveLista, momento, problemaNoPost, tituloDivindade,
-} from './api.js?v=143';
+} from './api.js?v=145';
 import {
   h, limpar, icone, botaoIcone, avatar, seloLado, descricaoProgenitor, carregando, aviso, tempoRelativo,
   dialogo, confirmar, verImagem, avisoRapido, campo, crescer, escolherArquivo, prepararImagem,
   recorteQuadrado, corDoLado, comAlfa, CORES, aoSegurar, menuAcoes, copiarTexto,
-} from './ui.js?v=143';
-import { telaChat } from './chat.js?v=143';
-import { criarGrupos, ehGrupo, linhaDoGrupo, telaGrupo } from './grupo.js?v=143'; // 1.43
-import { telaDadosGrupo } from './grupo-dados.js?v=143';
-import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=143';
-import { iniciarCronos } from './cronos.js?v=143';
+} from './ui.js?v=145';
+import { telaChat } from './chat.js?v=145';
+import { criarGrupos, ehGrupo, linhaDoGrupo, telaGrupo } from './grupo.js?v=145'; // 1.43
+import { telaDadosGrupo } from './grupo-dados.js?v=145';
+import { telaElenco, telaElencoChat, cartaoContatosAutomaticos, cartaoTitular } from './elenco.js?v=145';
+import { iniciarCronos } from './cronos.js?v=145';
 import {
   criarImersao, ceuDoAcampamento, iniciarImersao, telaMapa, telaLugar, telaPainelAcampamento,
   temaChale, dracmasNoPerfil, painelImersao,
-} from './imersao.js?v=143';
+} from './imersao.js?v=145';
 import {
   abaMissoes, cartaoMissaoNoPost, celebrar, seloMissao, linhaTorcida, comentarioTorcida, fasNoPerfil,
-} from './missoes.js?v=143';
+} from './missoes.js?v=145';
 import {
   tocar, tremer, ceuEstrelado, textoRico, aoTocarDuas, coracaoPulando, compartilhar, esqueletoFeed,
   interruptor, Preferencias, trovao,
-} from './efeitos.js?v=143';
-import { telaSimbolo } from './simbolo.js?v=143';
-import { telaArvore } from './arvore.js?v=143';
-import { topoDoFeed } from './topo.js?v=143';
-import { abrirCarteirinha } from './carteirinha.js?v=143';
+} from './efeitos.js?v=145';
+import { telaSimbolo } from './simbolo.js?v=145';
+import { telaArvore } from './arvore.js?v=145';
+import { topoDoFeed } from './topo.js?v=145';
+import { abrirCarteirinha } from './carteirinha.js?v=145';
 
-export const VERSAO = '1.43';
+export const VERSAO = '1.45';
 const SERVIDOR = 'https://fpkwybioawkvqxokygch.supabase.co';
 const CHAVE = 'sb_publishable_KeZAL9zM4pxfUW2yflmPDg_3gFvAEa4';
 const EMOJIS_REACAO = ['❤️', '😂', '😮', '😢', '😡', '🔥', '⚡', '👍'];

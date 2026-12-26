@@ -287,7 +287,7 @@ export const DEUSES = [
   ['Íris', 14], ['Hipnos', 15], ['Nêmesis', 16], ['Nice', 17], ['Hebe', 18], ['Tique', 19], ['Hécate', 20],
   ['Héstia', null], ['Perséfone', null], ['Éolo', null], ['Nix', null], ['Morfeu', null], ['Eros', null],
   ['Pã', null], ['Tânatos', null], ['Despina', null], ['Éris', null], ['Zagreu', null], ['Asclépio', null],
-  ['Zéfiro', null], ['Éter', null], ['Selene', null], ['Nezha', null], ['Thor', null], ['Vidar', null],
+  ['Zéfiro', null], ['Éter', null], ['Selene', null], ['Astéria', null], ['Nezha', null], ['Thor', null], ['Vidar', null],
   ['Bellona', null], ["Ch'ien", null], [INDEFINIDO, 11],
 ].map(([nome, chale]) => ({ nome, chale }));
 

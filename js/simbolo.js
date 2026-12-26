@@ -3,9 +3,9 @@
 // do pai ou mãe divino(a) do personagem brilha sobre a cabeça. Nenhuma imagem é
 // guardada nem enviada: a câmera só serve para saber onde desenhar o símbolo.
 
-import { DEUSES, INDEFINIDO } from './api.js?v=143';
-import { h, limpar, botaoIcone, carregando } from './ui.js?v=143';
-import { tocar } from './imersao.js?v=143';
+import { DEUSES, INDEFINIDO } from './api.js?v=145';
+import { h, limpar, botaoIcone, carregando } from './ui.js?v=145';
+import { tocar } from './imersao.js?v=145';
 
 // ---------------------------------------------------------------- Símbolos
 
@@ -46,6 +46,7 @@ export const SIMBOLOS = {
   zefiro: ['pena ao vento', '#8AE0C8'],
   eter: ['estrela radiante', '#C8E8FF'],
   selene: ['lua cheia', '#C8D4F0'],
+  asteria: ['estrela cadente', '#A98CFF'],
   nezha: ['roda de fogo', '#FF5020'],
   thor: ['Mjölnir', '#5AA0FF'],
   vidar: ['bota de Vidar', '#6A9A6A'],

@@ -1,12 +1,12 @@
 // 1.43: o grupo das cenas. Conversa, dados do grupo e a Marina apresentando, no jeito do WhatsApp.
 // Mesmas funções do servidor que o app Android usa (supabase/atualizacao-1.43.sql).
 
-import { ErroServidor, mensagemAmigavel, Dados, Resposta, Marcacoes } from './api.js?v=143';
+import { ErroServidor, mensagemAmigavel, Dados, Resposta, Marcacoes } from './api.js?v=145';
 import {
   h, limpar, icone, botaoIcone, avatar, carregando, aviso, horaSo, diaDe, tempoRelativo, duracaoCurta, verImagem, verVideo,
   avisoRapido, crescer, escolherArquivo, prepararImagem, recorteQuadrado, aoSegurar, copiarTexto, confirmar, dialogo,
-} from './ui.js?v=143';
-import { tocar, tremer, textoRico, rascunho, guardarRascunho } from './efeitos.js?v=143';
+} from './ui.js?v=145';
+import { tocar, tremer, textoRico, rascunho, guardarRascunho } from './efeitos.js?v=145';
 
 const PREFIXO = '00000000-0000-4000-8000-';
 export const ehGrupo = (id) => String(id || '').startsWith(PREFIXO);

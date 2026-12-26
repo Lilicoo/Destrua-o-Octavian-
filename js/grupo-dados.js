@@ -1,11 +1,11 @@
 // 1.43: a tela que abre ao tocar no nome do grupo (foto, regras, membros, mídias e configurações).
 
-import { mensagemAmigavel, normalizarBusca } from './api.js?v=143';
+import { mensagemAmigavel, normalizarBusca } from './api.js?v=145';
 import {
   h, limpar, icone, botaoIcone, avatar, carregando, aviso, verImagem, verVideo, avisoRapido, escolherArquivo, recorteQuadrado, confirmar, dialogo, menuAcoes, crescer,
-} from './ui.js?v=143';
-import { textoRico } from './efeitos.js?v=143';
-import { contagem, PARA_SEMPRE } from './grupo.js?v=143';
+} from './ui.js?v=145';
+import { textoRico } from './efeitos.js?v=145';
+import { contagem, PARA_SEMPRE } from './grupo.js?v=145';
 
 const DATA = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
